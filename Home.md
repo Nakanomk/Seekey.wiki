@@ -24,7 +24,6 @@ No bubbles on first run? You need read access to `/dev/input/event*` —
 ## Pages
 
 **Getting started**
-
 - [[Installation]] — `install.sh` options, distro dependencies, input permissions
 - [[Build from Source]] — manual build, dependencies per distro, Makefile targets
 - [[Configuration]] — the config file, lookup order, common settings
@@ -32,22 +31,18 @@ No bubbles on first run? You need read access to `/dev/input/event*` —
 - [[TUI Editor]] — keybindings for `--config-tui`
 
 **Behaviour & compatibility**
-
 - [[Compositor Compatibility]] — layer-shell vs fallback per desktop
 - [[Window Position]] — anchoring, multi-monitor persistence, click-through, GNOME/KDE pinning
 - [[Autostart]] — start seekey with your compositor / desktop
 
 **Looks**
-
 - [[Themes and Icons]] — built-in presets, custom colors, custom key glyphs
 - [[Matugen Integration]] — wallpaper-driven colors via `@matugen:<role>`
 
 **For contributors**
-
 - [[Architecture]] — how the source is laid out (read this if the code confuses you)
 - [[Testing]] — running and understanding the unit tests
 - [[Translations]] — adding a new language
 
 **Reference**
-
 - [[Troubleshooting]] — input permissions, fallback mode, no bubbles, etc.
