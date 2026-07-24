@@ -29,7 +29,8 @@ indicator when there are uncommitted changes.
 - **`TUI_CHOICE`** fields (`align`, `disappear`, `layer-shell`, `theme`) —
   `Enter` opens a list picker, so you never type option names from memory.
 - **Color fields** — `Enter` opens a 24-color palette; press `c` to type a
-  custom `#rrggbb` value. Invalid hex is rejected with an error message.
+  custom GTK CSS value such as `#rrggbb`, `rgba(...)`, `alpha(...)`, a named
+  color, or `@matugen:<role>`. Invalid values are rejected with an error.
 - **Numeric / string / bool** — adjust with `Left`/`Right`, or `Enter` to
   type a value.
 

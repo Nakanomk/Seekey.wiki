@@ -29,7 +29,7 @@
 ## 字段类型
 
 - **`TUI_CHOICE`** 字段（`align`、`disappear`、`layer-shell`、`theme`）—— `Enter` 打开列表选择器，不用记选项名。
-- **颜色字段** —— `Enter` 打开 24 色调色板；按 `c` 输入自定义 `#rrggbb` 值。非法 hex 会被拒绝并提示错误。
+- **颜色字段** —— `Enter` 打开 24 色调色板；按 `c` 输入自定义 GTK CSS 值，例如 `#rrggbb`、`rgba(...)`、`alpha(...)`、命名色或 `@matugen:<role>`。非法值会被拒绝并提示错误。
 - **数字 / 字符串 / 布尔** —— 用 `Left`/`Right` 调整，或 `Enter` 输入值。
 
 ## 窗口状态重置（`W`）

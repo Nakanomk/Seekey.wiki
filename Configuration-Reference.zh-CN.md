@@ -102,9 +102,9 @@ Right="→"
 |---|---|---|
 | `default` | `#f7f7f2` | `alpha(#111318, 0.86)` |
 | `light` | `#1a1a2e` | `alpha(#fafafa, 0.90)` |
-| `nord` | `#d8dee9` | `alpha(#2e3440, 0.90)` |
-| `dracula` | `#f8f8f2` | `alpha(#282a36, 0.90)` |
-| `catppuccin` | `#cdd6f4` | `alpha(#1e1e2e, 0.90)` |
-| `monokai` | `#f8f8f2` | `alpha(#272822, 0.90)` |
+| `nord` | `#eceff4` | `alpha(#5e81ac, 0.92)` |
+| `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` |
+| `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` |
+| `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` |
 
 每个预设还设置了边框、阴影、占位颜色。完整色板和覆盖与预设的关系见 [[Themes-and-Icons.zh-CN]]。

@@ -41,7 +41,7 @@ group (it will tell you).
    `$PREFIX/share/seekey/seekey.ini.example`.
 5. **Sets up input access** (unless `--no-input`):
    - Writes `/etc/udev/rules.d/99-seekey.rules` so the `input` group can read
-     `/dev/input/event*` (mode `0640`).
+     `/dev/input/event*` (mode `0660`).
    - Creates the `input` group if missing and adds your user to it.
    - Reloads udev rules.
 6. **Prints compositor hints** — detects your desktop and warns if it lacks
@@ -70,7 +70,7 @@ Seekey reads the kernel input devices directly, so it needs read access to
 the `/dev/input/event*` nodes (normally root-only). The installer fixes this
 by:
 
-- giving the `input` group read access (mode `0640`), and
+- giving the `input` group access (mode `0660`), and
 - adding your user to that group.
 
 If you skipped that (`--no-input`) or built manually, you have two options:

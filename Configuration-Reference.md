@@ -110,10 +110,10 @@ Up to 64 icon overrides are supported (`SEEKEY_MAX_ICON_OVERRIDES`).
 |---|---|---|
 | `default` | `#f7f7f2` | `alpha(#111318, 0.86)` |
 | `light` | `#1a1a2e` | `alpha(#fafafa, 0.90)` |
-| `nord` | `#d8dee9` | `alpha(#2e3440, 0.90)` |
-| `dracula` | `#f8f8f2` | `alpha(#282a36, 0.90)` |
-| `catppuccin` | `#cdd6f4` | `alpha(#1e1e2e, 0.90)` |
-| `monokai` | `#f8f8f2` | `alpha(#272822, 0.90)` |
+| `nord` | `#eceff4` | `alpha(#5e81ac, 0.92)` |
+| `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` |
+| `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` |
+| `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` |
 
 Each preset also sets border, shadow, and placeholder colors. See
 [[Themes and Icons]] for the full palette and how overrides interact with

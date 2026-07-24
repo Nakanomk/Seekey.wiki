@@ -18,23 +18,24 @@ the preset — leave a key out (or comment it out) to fall back to the preset.
 |---|---|---|---|---|
 | `default` | `#f7f7f2` | `alpha(#111318, 0.86)` | `alpha(#ffffff, 0.18)` | `0 7px 22px alpha(#000000, 0.30)` |
 | `light` | `#1a1a2e` | `alpha(#fafafa, 0.90)` | `alpha(#cccccc, 0.40)` | `0 7px 22px alpha(#000000, 0.12)` |
-| `nord` | `#d8dee9` | `alpha(#2e3440, 0.90)` | `alpha(#88c0d0, 0.25)` | `0 7px 22px alpha(#000000, 0.38)` |
-| `dracula` | `#f8f8f2` | `alpha(#282a36, 0.90)` | `alpha(#bd93f9, 0.24)` | `0 7px 22px alpha(#000000, 0.38)` |
-| `catppuccin` | `#cdd6f4` | `alpha(#1e1e2e, 0.90)` | `alpha(#cba6f7, 0.22)` | `0 7px 22px alpha(#000000, 0.38)` |
-| `monokai` | `#f8f8f2` | `alpha(#272822, 0.90)` | `alpha(#a6e22e, 0.22)` | `0 7px 22px alpha(#000000, 0.38)` |
+| `nord` | `#eceff4` | `alpha(#5e81ac, 0.92)` | `alpha(#88c0d0, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
+| `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` | `alpha(#bd93f9, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
+| `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` | `alpha(#cba6f7, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
+| `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` | `alpha(#a6e22e, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
 
 | Theme | placeholder-fg | placeholder-bg | placeholder-border |
 |---|---|---|---|
 | `default` | `alpha(#f7f7f2, 0.74)` | `alpha(#111318, 0.56)` | `alpha(#ffffff, 0.14)` |
 | `light` | `alpha(#1a1a2e, 0.60)` | `alpha(#e8e8e8, 0.70)` | `alpha(#bbbbbb, 0.35)` |
-| `nord` | `alpha(#d8dee9, 0.70)` | `alpha(#2e3440, 0.58)` | `alpha(#88c0d0, 0.16)` |
-| `dracula` | `alpha(#f8f8f2, 0.70)` | `alpha(#282a36, 0.58)` | `alpha(#bd93f9, 0.16)` |
-| `catppuccin` | `alpha(#cdd6f4, 0.72)` | `alpha(#1e1e2e, 0.58)` | `alpha(#cba6f7, 0.14)` |
-| `monokai` | `alpha(#f8f8f2, 0.72)` | `alpha(#272822, 0.58)` | `alpha(#a6e22e, 0.14)` |
+| `nord` | `alpha(#d8dee9, 0.70)` | `alpha(#5e81ac, 0.62)` | `alpha(#88c0d0, 0.52)` |
+| `dracula` | `alpha(#f8f8f2, 0.70)` | `alpha(#6272a4, 0.62)` | `alpha(#bd93f9, 0.52)` |
+| `catppuccin` | `alpha(#cdd6f4, 0.72)` | `alpha(#585b70, 0.64)` | `alpha(#cba6f7, 0.52)` |
+| `monokai` | `alpha(#f8f8f2, 0.72)` | `alpha(#75715e, 0.64)` | `alpha(#a6e22e, 0.52)` |
 
 ## Custom colors
 
-Any `[style]` color key accepts GTK CSS color values:
+Any `[style]` color key accepts GTK CSS color values. `background` controls
+the normal key/typing bubble fill; the overlay window itself stays transparent.
 
 ```ini
 [style]
@@ -44,8 +45,9 @@ border-color=alpha(#ffffff, 0.18)
 shadow=0 7px 22px rgba(0, 0, 0, 0.30)   # full CSS box-shadow
 ```
 
-Acceptable forms: `#rrggbb`, named CSS colors (`red`, `white`, …), or
-`alpha(#rrggbb, 0.86)`. For wallpaper-driven colors, use
+Acceptable forms: `#rrggbb`, named CSS colors (`red`, `white`, …), `rgba(...)`,
+or `alpha(#rrggbb, 0.86)`. In the TUI, select `background`, press Enter, then
+press `c` to type one of these values. For wallpaper-driven colors, use
 `@matugen:<role>` (see [[Matugen Integration]]).
 
 ## Custom key icons

@@ -25,7 +25,7 @@ Then **log out and back in** so the new group membership takes effect
 sudo groupadd input                       # if it doesn't exist
 sudo usermod -aG input "$USER"            # then log out and back in
 # udev rule so the input group can read event devices:
-echo 'KERNEL=="event*", SUBSYSTEM=="input", GROUP="input", MODE="0640"' \
+echo 'KERNEL=="event*", SUBSYSTEM=="input", GROUP="input", MODE="0660"' \
   | sudo tee /etc/udev/rules.d/99-seekey.rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger

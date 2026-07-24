@@ -33,7 +33,7 @@
 3. **编译** `make`。
 4. **安装** 二进制到 `$PREFIX/bin/seekey`，示例配置到 `$PREFIX/share/seekey/seekey.ini.example`。
 5. **配置输入权限**（除非加了 `--no-input`）：
-   - 写 `/etc/udev/rules.d/99-seekey.rules`，让 `input` 组能读 `/dev/input/event*`（权限 `0640`）。
+   - 写 `/etc/udev/rules.d/99-seekey.rules`，让 `input` 组访问 `/dev/input/event*`（权限 `0660`）。
    - 不存在 `input` 组就创建，并把当前用户加进去。
    - 重新加载 udev 规则。
 6. **打印合成器提示** —— 识别你的桌面，若不支持 `wlr-layer-shell`（GNOME / KDE）会提醒你设 `layer-shell=off`。
@@ -58,7 +58,7 @@ sudo rm /etc/udev/rules.d/99-seekey.rules
 
 Seekey 直接读内核输入设备。`/dev/input/event*` 节点默认只有 root 能读。安装脚本通过下面两步解决：
 
-- 给 `input` 组读权限（权限 `0640`），并
+- 给 `input` 组访问权限（权限 `0660`），并
 - 把当前用户加进 `input` 组。
 
 如果你跳过了这步（`--no-input`）或手动编译，有两个选择：
