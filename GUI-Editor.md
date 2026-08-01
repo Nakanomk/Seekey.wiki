@@ -34,7 +34,9 @@ they have already been written into `fuzzel.ini`.
 - `Up` / `Down` or `Ctrl+P` / `Ctrl+N` changes the selection.
 - `Enter` opens or applies the selected item.
 - `Esc` goes back; at the root it closes the menu.
-- **Start key overlay** saves pending changes and launches Seekey.
+- When the overlay is stopped, **Start key overlay** saves pending changes and
+  launches Seekey. While it is running, this action changes to **Stop key
+  overlay** and closes the active overlay without terminating it manually.
 
 The font picker starts with **System default**, then lists installed Pango font
 families. `font-family=inherit` preserves the desktop GTK font; other values
