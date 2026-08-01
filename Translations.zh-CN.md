@@ -9,7 +9,7 @@ seekey 用 GNU gettext。Makefile 把 `po/*.po` 编译成 `locale/<lang>/LC_MESS
 | 语言 | 状态 | 文件 |
 |---|---|---|
 | English (`en`) | 源语言 | 无 |
-| 简体中文 (`zh-CN`) | ✓ | `po/zh-CN.po` |
+| 简体中文 (`zh_CN`) | 完整 | `po/zh_CN.po` |
 
 ## 添加新翻译
 
@@ -36,6 +36,7 @@ LANG=ja ./seekey
 
 ## 注意
 
-- gettext 域是 `seekey`；`LOCALEDIR` 默认 `/usr/local/share/locale`，构建时可覆盖（Makefile 里 `-DLOCALEDIR=...`）。
+- gettext 域是 `seekey`。运行时会先找开发版二进制旁的 `locale/`，再找
+  `$PREFIX/share/locale`，最后才使用编译期 `LOCALEDIR`。
 - 你的 locale 没装 `.mo` 时，seekey 回退到英文源字符串——照样能跑。
 - 翻译版 README 照着现有 `README.zh-CN.md` 模板写。

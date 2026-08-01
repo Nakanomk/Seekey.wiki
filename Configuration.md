@@ -10,12 +10,14 @@ command line. Most people only touch a few keys.
 Lookup order (first match wins):
 
 1. `--config <path>` on the command line (highest priority)
-2. `<cwd>/seekey.ini` — a project-local file next to where you run seekey
-3. Built-in defaults (no file is read or written)
+2. `--xdg` — `$XDG_CONFIG_HOME/seekey/config.ini`, normally
+   `~/.config/seekey/config.ini`
+3. `<cwd>/seekey.ini` — a project-local file next to where you run seekey
+4. Built-in defaults (no file is read or written)
 
-There is **no implicit `~/.config/` fallback**. The config lives next to the
-binary you run, so each project / directory stays independent. If you want a
-global config, point `--config` at one, or symlink `./seekey.ini` to it.
+There is no implicit XDG fallback unless `--xdg` is passed. The installed
+desktop entry passes it so desktop launches consistently use the per-user
+config. Plain `seekey` keeps the project-local behavior.
 
 > Want a one-time XDG bootstrap? `./seekey --init-config --xdg` writes
 > `~/.config/seekey/config.ini` once.
@@ -29,12 +31,13 @@ global config, point `--config` at one, or symlink `./seekey.ini` to it.
 ./seekey --init-config --force  # overwrite an existing file
 ./seekey --init-config --xdg    # bootstrap ~/.config/seekey/config.ini once
 ./seekey --config-tui           # edit interactively in the terminal
+./seekey --config-gui           # edit in the graphical menu
 ```
 
 `--print-config` prints a header showing where the config came from:
 
 ```ini
-# source: project
+# source: file
 # path: /home/you/project/seekey.ini
 [general]
 ...
@@ -117,3 +120,18 @@ Two behaviors shape what you see:
 - Boolean values are `true` / `false`.
 - Colors accept GTK CSS: `#rrggbb`, named CSS colors, or `alpha(#rrggbb, 0.86)`.
 - Any color field can use `@matugen:<role>` — see [[Matugen Integration]].
+
+## Missing, old, and malformed files
+
+- A missing implicit/project config is not an error; built-in defaults are
+  used. A missing path passed with `--config` is also usable as a new save
+  destination.
+- A missing default Matugen cache is ignored. A path explicitly supplied with
+  `--matugen` must exist and contain valid JSON.
+- Invalid INI syntax, invalid booleans, out-of-range numbers, unknown themes,
+  and overlong values fail with a diagnostic instead of being silently
+  truncated or converted.
+- The 0.2.0 locations `[style] window-width` and `window-height` remain
+  accepted. Saving normalizes them to `[general]`.
+- Saving through either editor preserves comments, unknown keys, and unchanged
+  `@matugen:` references.

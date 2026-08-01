@@ -9,10 +9,13 @@ Seekey 读单个 INI 文件。设置也可以在命令行覆盖。大多数人�
 查找顺序（先匹配的优先）：
 
 1. 命令行的 `--config <path>`（最高优先级）
-2. `<cwd>/seekey.ini` —— 你运行 seekey 的目录下的项目级文件
-3. 内置默认值（不读也不写文件）
+2. `--xdg`：`$XDG_CONFIG_HOME/seekey/config.ini`，通常是
+   `~/.config/seekey/config.ini`
+3. `<cwd>/seekey.ini` —— 你运行 seekey 的目录下的项目级文件
+4. 内置默认值（不读也不写文件）
 
-**没有**隐式的 `~/.config/` 回退。配置就贴在你运行的二进制旁边，每个项目/目录各自独立。想要全局配置就用 `--config` 指向一个，或者把 `./seekey.ini` 软链过去。
+只有传入 `--xdg` 才会使用 XDG 配置。安装生成的 desktop 文件会传这个参数，
+因此从应用菜单启动时固定使用用户配置；直接运行 `seekey` 仍保留项目目录行为。
 
 > 想一次性引导一个 XDG 配置？`./seekey --init-config --xdg` 会写一次 `~/.config/seekey/config.ini`。
 
@@ -25,12 +28,13 @@ Seekey 读单个 INI 文件。设置也可以在命令行覆盖。大多数人�
 ./seekey --init-config --force  # 覆盖已有文件
 ./seekey --init-config --xdg    # 一次性引导 ~/.config/seekey/config.ini
 ./seekey --config-tui           # 在终端里交互式编辑
+./seekey --config-gui           # 在图形菜单里编辑
 ```
 
 `--print-config` 会打印头部显示配置来源：
 
 ```ini
-# source: project
+# source: file
 # path: /home/you/project/seekey.ini
 [general]
 ...
@@ -102,3 +106,15 @@ disappear=fade            # fade / instant
 - 布尔值是 `true` / `false`。
 - 颜色接受 GTK CSS：`#rrggbb`、命名 CSS 颜色、或 `alpha(#rrggbb, 0.86)`。
 - 任何颜色字段都能用 `@matugen:<role>` —— 见 [[Matugen-Integration.zh-CN]]。
+
+## 缺失、旧版和损坏配置
+
+- 隐式/项目配置不存在时不是错误，会使用内置默认值。`--config` 指向不存在的
+  文件时也可把它作为之后的保存位置。
+- 默认 Matugen 缓存不存在时会忽略；显式传给 `--matugen` 的路径必须存在且是
+  有效 JSON。
+- INI 语法错误、非法布尔值、越界数字、未知主题和过长字符串都会明确报错，
+  不再静默截断或转换。
+- 0.2.0 曾使用的 `[style] window-width` / `window-height` 仍能读取；保存后会
+  规范到 `[general]`。
+- GUI/TUI 保存时会保留注释、未知键和未修改的 `@matugen:` 引用。

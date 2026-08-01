@@ -13,6 +13,7 @@
 ```sh
 make                       # 编译
 ./seekey --init-config     # 生成一个 ./seekey.ini 起点（可选）
+./seekey --config-gui      # 图形化启动器式配置菜单（可选）
 ./seekey --config-tui      # 在终端里改设置（可选）
 ./seekey                   # 运行
 ```
@@ -28,6 +29,7 @@ make                       # 编译
 - [[Build-from-Source.zh-CN]] —— 手动编译、各发行版依赖、Makefile 目标
 - [[Configuration.zh-CN]] —— 配置文件、查找顺序、常用设置
 - [[Configuration-Reference.zh-CN]] —— 每个键的类型、范围和默认值
+- [[GUI-Editor.zh-CN]] —— 可搜索图形编辑器和 desktop 启动行为
 - [[TUI-Editor.zh-CN]] —— `--config-tui` 的快捷键
 
 **行为与兼容性**

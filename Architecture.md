@@ -25,11 +25,15 @@ seekey/
 │   ├── seekey.h               shared types + public input/keyname API
 │   ├── main.c                 GTK app, event loop, bubble logic
 │   ├── config.c / .h          config load/save/parse, themes, matugen
+│   ├── gui.c / .h             fuzzel-style graphical config menu
+│   ├── style.c / .h           overlay CSS generation
 │   ├── tui.c / .h             TUI editor (ncurses)
+│   ├── preview_session.c / .h  isolated live overlay for GUI/TUI editors
 │   ├── window_state.c / .h    monitor persistence (XDG_STATE_HOME)
 │   ├── input.c                evdev key/mouse capture (background thread)
 │   ├── keynames.c             key name + icon lookup tables
 │   └── layer_shell.c          gtk4-layer-shell integration (dlopen'd)
+├── data/dev.seekey.desktop    desktop launcher + actions
 ├── tests/
 │   ├── test_main.c            test runner entry
 │   ├── test_config.c
@@ -39,7 +43,7 @@ seekey/
 │   ├── test_helpers.c / .h
 │   └── vendor/unity/          vendored Unity test framework (MIT)
 ├── po/                        gettext translations
-│   ├── POTFILES.in  LINGUAS  seekey.pot  zh-CN.po
+│   ├── POTFILES.in  LINGUAS  seekey.pot  zh_CN.po
 └── locale/                    compiled .mo files (build output)
 ```
 
@@ -57,8 +61,9 @@ bitmask flags, scroll pseudo key-codes, and the public API for
   `monokai`) + `seekey_config_apply_theme`.
 - `seekey_config_resolve_path` — picks the config file
   (`--config` → `<cwd>/seekey.ini` → none).
-- `seekey_config_load` — reads the INI with `GKeyFile`, clamps numbers to
-  ranges, applies theme then per-key color overrides, reads `[icons]`.
+- `seekey_config_load` — reads the INI with `GKeyFile`, rejects invalid
+  values, applies theme then per-key color overrides, reads `[icons]`, and
+  accepts the legacy 0.2.0 window-size locations.
 - `seekey_config_save` / `seekey_config_init` / `seekey_config_print` /
   `seekey_config_validate`.
 - `seekey_parse_args` — CLI flags override config fields.
@@ -75,6 +80,8 @@ event arrives it builds a `KeyEventMessage`, tracks modifier state and
 shifted/non-shift-modifier flags, and pushes it to the GTK main thread via
 `g_idle_add` (`dispatch_key_event` → the callback). This is why seekey works
 on any compositor: it never touches the Wayland keyboard protocol.
+Before opening devices it takes a user-scoped `flock(2)` runtime lock, so only
+one Seekey process can capture input at a time.
 
 ### `src/keynames.c` — key labels
 Static tables mapping evdev key codes (`KEY_*` from
@@ -108,7 +115,7 @@ zeroed state), `seekey_window_state_save` (writes the connector name, e.g.
 (matches a connector against `GdkDisplay`'s monitors).
 
 ### `src/tui.c` / `tui.h` — terminal editor
-The `--config-tui` editor (ncurses). Builds a `TuiField` array (33 fields)
+The `--config-tui` editor (ncurses). Builds a `TuiField` array (34 fields)
 describing each setting — type (`TUI_UINT` / `TUI_STRING` / `TUI_CHOICE` /
 `TUI_BOOL` / `TUI_COLOR`), target pointer, min/max/step, default. The
 **pure helper** functions (`tui_field_value`, `tui_adjust_field`,
@@ -155,6 +162,10 @@ The biggest file. Responsibilities:
   on every Wayland compositor with no per-compositor protocol code. The
   trade-off: it needs read access to `/dev/input/event*` (see
   [[Troubleshooting]]).
+- **One overlay per user session.** The normal `GtkApplication` owns the
+  `dev.seekey` application ID and repeated activations present its existing
+  window. The input runtime lock is a second line of defense for non-standard
+  launches.
 - **Runtime `dlopen` for layer-shell.** Lets one binary work on both
   layer-shell and non-layer-shell desktops; the library is optional.
 - **Thread → main-thread marshaling.** evdev polling blocks, so it lives in
@@ -164,5 +175,11 @@ The biggest file. Responsibilities:
 - **Config as a plain struct.** No accessors/getters; `SeekeyConfig` fields
   are read directly. Simple, and the TUI's `TuiField` targets point right at
   them.
+- **Isolated live editor preview.** `preview_session.c` serializes the
+  effective in-memory configuration to a private temporary ini and runs a
+  non-unique Seekey overlay child. The child renders representative bubbles
+  through the normal GTK/CSS path but never opens evdev. A user-scoped preview
+  lock prevents duplicate preview windows. `PR_SET_PDEATHSIG`, explicit
+  shutdown, and temporary-file cleanup prevent orphan previews.
 
 See [[Testing]] for how the pure logic is tested without a display.

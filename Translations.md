@@ -11,7 +11,7 @@ Seekey uses GNU gettext. The Makefile compiles `po/*.po` into
 | Language | Status | File |
 |---|---|---|
 | English (`en`) | Source language | n/a |
-| 简体中文 (`zh-CN`) | ✓ | `po/zh-CN.po` |
+| 简体中文 (`zh_CN`) | complete | `po/zh_CN.po` |
 
 ## Add a new translation
 
@@ -41,9 +41,9 @@ over `src/*.c` with `--keyword=_ --keyword=N_` and
 
 ## Notes
 
-- The gettext domain is `seekey`; `LOCALEDIR` defaults to
-  `/usr/local/share/locale` and is overridable at build time
-  (`-DLOCALEDIR=...` in the Makefile).
+- The gettext domain is `seekey`. At runtime Seekey first checks `locale/`
+  beside a development binary, then `$PREFIX/share/locale`, and finally the
+  compile-time `LOCALEDIR` fallback.
 - If no `.mo` is installed for your locale, seekey falls back to the English
   source strings — it still works.
 - A translated README follows the existing `README.zh-CN.md` template.

@@ -34,11 +34,13 @@ group (it will tell you).
 1. **Detects your package manager** — pacman / dnf / apt / zypper / apk /
    xbps-install. For an unknown manager it prints the dependency list and
    asks you to install manually.
-2. **Installs build deps** — gtk4, libevdev, ncursesw, json-glib, pkg-config,
-   gcc, make (plus `gtk4-layer-shell` optionally; see [[Build from Source]]).
+2. **Installs build deps** — gtk4, libevdev, ncursesw, json-glib, gettext,
+   pkg-config, gcc, make (plus `gtk4-layer-shell` optionally; see
+   [[Build from Source]]).
 3. **Builds** with `make`.
-4. **Installs** the binary to `$PREFIX/bin/seekey` and the example config to
-   `$PREFIX/share/seekey/seekey.ini.example`.
+4. **Installs** the binary, example config, desktop entry, and compiled
+   translations under the selected prefix. User builds are compiled with
+   `$HOME/.local/share/locale`; system builds use `/usr/local/share/locale`.
 5. **Sets up input access** (unless `--no-input`):
    - Writes `/etc/udev/rules.d/99-seekey.rules` so the `input` group can read
      `/dev/input/event*` (mode `0660`).
@@ -48,6 +50,11 @@ group (it will tell you).
    `wlr-layer-shell` (GNOME / KDE), suggesting `layer-shell=off`.
 
 > The installer does **not** add an autostart entry. See [[Autostart]].
+
+The script changes to its own source directory before building, so it can be
+invoked by absolute path from another working directory. `--no-deps` disables
+automatic package installation but still verifies every required tool and
+library.
 
 ## Uninstall
 

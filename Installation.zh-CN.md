@@ -29,9 +29,9 @@
 ## 它一步步做了什么
 
 1. **识别包管理器** —— pacman / dnf / apt / zypper / apk / xbps-install。识别不到的话会打印依赖清单让你手动装。
-2. **装编译依赖** —— gtk4、libevdev、ncursesw、json-glib、pkg-config、gcc、make（外加可选的 `gtk4-layer-shell`，见 [[Build-from-Source.zh-CN]]）。
+2. **装编译依赖** —— gtk4、libevdev、ncursesw、json-glib、gettext、pkg-config、gcc、make（外加可选的 `gtk4-layer-shell`，见 [[Build-from-Source.zh-CN]]）。
 3. **编译** `make`。
-4. **安装** 二进制到 `$PREFIX/bin/seekey`，示例配置到 `$PREFIX/share/seekey/seekey.ini.example`。
+4. **安装** 二进制、示例配置、desktop 文件和编译后的翻译到所选前缀。用户安装会把 locale 路径编译为 `$HOME/.local/share/locale`，系统安装则使用 `/usr/local/share/locale`。
 5. **配置输入权限**（除非加了 `--no-input`）：
    - 写 `/etc/udev/rules.d/99-seekey.rules`，让 `input` 组访问 `/dev/input/event*`（权限 `0660`）。
    - 不存在 `input` 组就创建，并把当前用户加进去。
@@ -39,6 +39,9 @@
 6. **打印合成器提示** —— 识别你的桌面，若不支持 `wlr-layer-shell`（GNOME / KDE）会提醒你设 `layer-shell=off`。
 
 > 安装脚本**不会**加开机自启项。见 [[Autostart.zh-CN]]。
+
+脚本会先切换到自身所在源码目录，所以可以从其他工作目录通过绝对路径调用。
+`--no-deps` 只关闭自动安装，仍会检查所有编译工具和库是否齐全。
 
 ## 卸载
 

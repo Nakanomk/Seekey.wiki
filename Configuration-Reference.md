@@ -59,9 +59,10 @@ Used only when layer-shell is unavailable (GNOME / KDE / no gtk4-layer-shell).
 | `key-padding-y` | uint | 0–80 | `8` | Vertical padding inside a bubble |
 | `key-radius` | uint | 0–80 | `12` | Corner radius |
 | `key-border-width` | uint | 0–20 | `1` | Border thickness |
+| `font-family` | string | 1–127 bytes | `inherit` | Bubble font family; `inherit` uses the desktop GTK font |
 | `key-font-px` | uint | 8–96 | `20` | Font size |
 | `key-font-weight` | uint | 100–1000 | `700` | Font weight (CSS numeric) |
-| `typing-max-width` | uint | 80–2000 | `480` | Max width of a typing bubble; longer text gets "…" (0 = no max) |
+| `typing-max-width` | uint | 0–2000 | `480` | Max width of a typing bubble; longer text gets "…" (0 = no max) |
 
 ### Colors (override the theme preset)
 
@@ -90,16 +91,16 @@ to use the built-in defaults.
 
 ```ini
 [icons]
-Backspace="⌫"
-Enter="↵"
-Space="␣"
-Tab="↹"
-Esc="⎋"
-Delete="⌦"
-Up="↑"
-Down="↓"
-Left="←"
-Right="→"
+Backspace=⌫
+Enter=↵
+Space=␣
+Tab=↹
+Esc=⎋
+Delete=⌦
+Up=⬆
+Down=⬇
+Left=⬅
+Right=➡
 ```
 
 Up to 64 icon overrides are supported (`SEEKEY_MAX_ICON_OVERRIDES`).

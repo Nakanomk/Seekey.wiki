@@ -14,6 +14,7 @@ If you're new, the fastest path is:
 ```sh
 make                       # build
 ./seekey --init-config     # drop a starter ./seekey.ini (optional)
+./seekey --config-gui      # graphical launcher-style editor (optional)
 ./seekey --config-tui      # tweak settings in a terminal UI (optional)
 ./seekey                   # run
 ```
@@ -30,6 +31,7 @@ No bubbles on first run? You need read access to `/dev/input/event*` —
 - [[Build from Source]] — manual build, dependencies per distro, Makefile targets
 - [[Configuration]] — the config file, lookup order, common settings
 - [[Configuration Reference]] — every key, its type, range, and default
+- [[GUI Editor]] — searchable graphical editor and desktop-entry behavior
 - [[TUI Editor]] — keybindings for `--config-tui`
 
 **Behaviour & compatibility**

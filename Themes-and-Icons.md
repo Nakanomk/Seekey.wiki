@@ -57,16 +57,16 @@ matches the bubble label. Up to 64 overrides are supported.
 
 ```ini
 [icons]
-Backspace="⌫"
-Enter="↵"
+Backspace=⌫
+Enter=↵
 Space="␣"
 Tab="↹"
 Esc="⎋"
 Delete="⌦"
-Up="↑"
-Down="↓"
-Left="←"
-Right="→"
+Up="⬆"
+Down="⬇"
+Left="⬅"
+Right="➡"
 ```
 
 The built-in default labels (used when no override is set) include readable

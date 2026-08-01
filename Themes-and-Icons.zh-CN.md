@@ -50,16 +50,16 @@ shadow=0 7px 22px rgba(0, 0, 0, 0.30)   # 完整 CSS box-shadow
 
 ```ini
 [icons]
-Backspace="⌫"
-Enter="↵"
+Backspace=⌫
+Enter=↵
 Space="␣"
 Tab="↹"
 Esc="⎋"
 Delete="⌦"
-Up="↑"
-Down="↓"
-Left="←"
-Right="→"
+Up="⬆"
+Down="⬇"
+Left="⬅"
+Right="➡"
 ```
 
 无覆盖时使用的内置默认标签包括可读名称，如 `Backspace`、`Enter`、`Space`、`Tab`、`Esc`、`Delete`、`Caps Lock`、`Num Lock`、`Page Up`、`Volume Up`、`Super`、`AltGr`、方向键、F 键、小键盘键（`Num 7`、`Num +`、…）、媒体键（`Mute`、`Volume Down`、…）、编辑键（`Copy`、`Paste`、`Undo`、`Cut`、…）。完整表见 `src/keynames.c`。

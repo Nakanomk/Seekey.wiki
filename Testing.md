@@ -21,15 +21,17 @@ So the whole suite runs headless in CI.
 
 ## What's covered
 
-68 unit tests using the vendored
+95 unit tests using the vendored
 [Unity](https://www.throwtheswitch.org/unity) framework (MIT; under
 `tests/vendor/unity/`).
 
 | File | Covers |
 |---|---|
-| `test_config.c` | default values, config search order, load/save roundtrip, validation, theme presets, matugen `@matugen:<role>` / `@<alpha>` resolution |
+| `test_config.c` | defaults, search order, strict validation, migration/preservation, themes, Matugen resolution |
 | `test_tui.c` | field value formatting, adjust/reset pure logic, bool `string_target` regression (the `dest != NULL` assertion that prompted the refactor) |
 | `test_keynames.c` | key name / icon / shift-pair / modifier-order lookups |
+| `test_runtime_lock.c` | cross-process-style lock exclusion and handoff |
+| `test_style.c` | generated CSS font escaping and minimum bubble width |
 | `test_window_state.c` | path resolution, save/load roundtrip, malformed-file tolerance, clear |
 | `test_main.c` | test runner entry; registers all suites |
 | `test_helpers.c` / `.h` | shared test helpers |

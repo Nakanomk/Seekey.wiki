@@ -1,0 +1,65 @@
+# GUI Editor
+
+**Language:** **English** · [简体中文](GUI-Editor.zh-CN)
+
+`seekey --config-gui` opens Seekey's built-in searchable configuration menu.
+It is implemented inside Seekey; fuzzel is not a runtime dependency.
+
+## Live overlay preview
+
+Opening the GUI also starts a Seekey overlay that renders representative
+shortcut, typing, and arrow bubbles with the current in-memory settings. It
+restarts automatically when an unsaved setting changes. The preview reads a
+private temporary ini file, does not open evdev, does not save edits, and does
+not alter the remembered monitor. Closing the menu stops the preview and
+removes the temporary file. Only one editor preview can exist per user.
+
+## Appearance
+
+The menu follows fuzzel's prompt, counter, selection, fixed-row layout, and
+spacing. When `~/.config/fuzzel/fuzzel.ini` exists, Seekey reads these keys:
+
+- `font`, `lines`, `width`, `horizontal-pad`, `vertical-pad`, `inner-pad`
+- `[border] width`, `radius`, `selection-radius`
+- the standard `[colors]` entries
+
+Missing or malformed fuzzel configuration is ignored and built-in fuzzel
+defaults are used. Unsafe dimensions are bounded, so an accidental huge value
+cannot create an unmanageably large window. Matugen-generated colors work when
+they have already been written into `fuzzel.ini`.
+
+## Controls
+
+- Type to filter the current list.
+- `Up` / `Down` or `Ctrl+P` / `Ctrl+N` changes the selection.
+- `Enter` opens or applies the selected item.
+- `Esc` goes back; at the root it closes the menu.
+- **Start key overlay** saves pending changes and launches Seekey.
+
+The font picker starts with **System default**, then lists installed Pango font
+families. `font-family=inherit` preserves the desktop GTK font; other values
+control the key bubbles; the menu itself continues to follow the fuzzel font.
+
+## Desktop entry
+
+Installation adds `dev.seekey.desktop`. Its main action runs:
+
+```sh
+seekey --xdg --desktop-launch
+```
+
+On the first desktop launch, Seekey asks whether later desktop launches should
+open this menu or start the overlay directly. The choice is stored in
+`$XDG_STATE_HOME/seekey/window.ini`. It can be changed under **Desktop
+launcher** in the GUI. `seekey --config-gui` always opens the menu regardless
+of that preference.
+
+The desktop entry also exposes explicit **Open settings** and **Start key
+overlay** actions.
+
+## Desktop compatibility
+
+On niri, Hyprland, Sway, river, Wayfire, and labwc, the menu uses
+`wlr-layer-shell` and requests exclusive keyboard input while open. On GNOME,
+KDE Plasma, or systems without gtk4-layer-shell, it falls back to a centered,
+undecorated regular GTK window.

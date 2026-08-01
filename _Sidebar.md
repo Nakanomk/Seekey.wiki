@@ -7,6 +7,7 @@
 - [[Build from Source]]
 - [[Configuration]]
 - [[Configuration Reference]]
+- [[GUI Editor]]
 - [[TUI Editor]]
 
 **Behaviour & compatibility**

@@ -18,13 +18,15 @@ make check
 
 ## 覆盖了什么
 
-70 个单元测试，用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
+95 个单元测试，用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
 
 | 文件 | 覆盖 |
 |---|---|
-| `test_config.c` | 默认值、配置查找顺序、加载/保存往返、校验、主题预设、matugen `@matugen:<role>` / `@<alpha>` 解析 |
+| `test_config.c` | 默认值、查找顺序、严格校验、迁移与信息保留、主题、Matugen 解析 |
 | `test_tui.c` | 字段值格式化、调整/重置纯逻辑、bool `string_target` 回归（触发重构的那个 `dest != NULL` 断言）、字段分组完整性 |
 | `test_keynames.c` | 按键名 / 图标 / shift 配对 / 修饰键顺序查找 |
+| `test_runtime_lock.c` | 跨进程锁的互斥和释放后接管 |
+| `test_style.c` | 生成 CSS 的字体转义和气泡最小宽度 |
 | `test_window_state.c` | 路径解析、保存/加载往返、坏文件容忍、清除 |
 | `test_main.c` | 测试运行器入口；注册所有套件 |
 | `test_helpers.c` / `.h` | 共享测试辅助 |

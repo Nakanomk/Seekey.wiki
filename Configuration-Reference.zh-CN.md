@@ -55,9 +55,10 @@
 | `key-padding-y` | uint | 0–80 | `8` | 气泡内垂直内边距 |
 | `key-radius` | uint | 0–80 | `12` | 圆角半径 |
 | `key-border-width` | uint | 0–20 | `1` | 边框粗细 |
+| `font-family` | string | 1–127 字节 | `inherit` | 气泡字体族；`inherit` 使用桌面 GTK 字体 |
 | `key-font-px` | uint | 8–96 | `20` | 字号 |
 | `key-font-weight` | uint | 100–1000 | `700` | 字重（CSS 数值）|
-| `typing-max-width` | uint | 80–2000 | `480` | 打字气泡最大宽度；超出加 "…"（0 = 无上限）|
+| `typing-max-width` | uint | 0–2000 | `480` | 打字气泡最大宽度；超出加 "…"（0 = 无上限）|
 
 ### 颜色（覆盖主题预设）
 
@@ -82,16 +83,16 @@
 
 ```ini
 [icons]
-Backspace="⌫"
-Enter="↵"
-Space="␣"
-Tab="↹"
-Esc="⎋"
-Delete="⌦"
-Up="↑"
-Down="↓"
-Left="←"
-Right="→"
+Backspace=⌫
+Enter=↵
+Space=␣
+Tab=↹
+Esc=⎋
+Delete=⌦
+Up=⬆
+Down=⬇
+Left=⬅
+Right=➡
 ```
 
 最多支持 64 个图标覆盖（`SEEKEY_MAX_ICON_OVERRIDES`）。
