@@ -18,7 +18,7 @@ make check
 
 ## 覆盖了什么
 
-118 个单元测试，用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
+120 个单元测试，用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
 
 | 文件 | 覆盖 |
 |---|---|
