@@ -36,6 +36,16 @@ sudo udevadm trigger
 
 会把每个原始 evdev 事件打到 stderr。有事件但没气泡，就是渲染/合成器问题（往下看）。没事件，就是权限问题（或者没检测到键盘——检查设备有没有键盘按键）。
 
+## 重插键盘或扩展坞后输入停止
+
+Seekey 会监视 `/dev/input`，自动移除断开的设备并打开替换后的事件节点；五秒一次
+的兜底扫描用于补上漏掉的文件系统通知。运行 `./seekey --debug-input` 可以确认新设备
+是否已被发现。如果它反复因为 `Permission denied` 被跳过，请重新加载 udev 规则并
+注销登录一次，让 `input` 组权限生效。
+
+自动恢复需要启动时至少找到一个可读键盘。如果 Seekey 启动时一个可读键盘都没有，
+修好权限后仍需重启一次。
+
 ## 启动时 "using fallback window" 提示
 
 在 GNOME / KDE（或任何没装 `gtk4-layer-shell` 的地方），seekey 会打印：
@@ -86,13 +96,22 @@ TUI 用 ncurses。如果没颜色或乱码，可能是你的 `$TERM` 没声明�
 
 - seekey **启动时**读配置。改完重启：`pkill seekey && ./seekey &`。
 - 确认实际加载的是哪个文件：`./seekey --print-config` 顶部打印来源路径。
-- 记住查找顺序：`--config <path>` → `<cwd>/seekey.ini` → 默认值。没有 `~/.config/` 回退，除非你主动要。见 [[Configuration.zh-CN]]。
+- 记住查找顺序：`--config <path>` → `--xdg` 配置 → `<cwd>/seekey.ini` →
+  默认值。只有使用 `--xdg` 才会读取用户配置。见 [[Configuration.zh-CN]]。
+
+## 拼接文字与键盘布局不一致
+
+Seekey 收到的是物理 evdev 键码，不是合成器或输入法最终提交的文字。当前文字
+拼接使用内置美式键位映射。非美式布局下的按键名、修饰键和快捷键组合仍然可用，
+但 AZERTY、Dvorak、自定义 XKB 布局或输入法下的字母和符号可能不同。不适合显示
+精确拼接文字时，请使用 `typing-display=masked` 或 `off`。
 
 ## Matugen 颜色没生效
 
 - seekey 不监视 JSON。重跑 `matugen`，然后**重启** seekey。见 [[Matugen-Integration.zh-CN]]。
 - 检查路径：`--matugen <path>` > `$MATUGEN_COLORS` > `$XDG_CACHE_HOME/matugen/colors.json` > `~/.cache/matugen/colors.json`。
-- 角色未知时，seekey 会把字面的 `@matugen:role` 留在气泡里，拼错一目了然。
+- 未知角色会使用当前主题的静态回退色；若结果看起来像默认主题，请检查
+  `colors.json` 中的角色名。
 
 ## 编译失败：找不到包
 

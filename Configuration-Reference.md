@@ -17,6 +17,7 @@ Comments: lines starting with `#` or `;` are ignored. Booleans are
 |---|---|---|---|---|
 | `duration-ms` | uint | 100–10000 | `1200` | How long a bubble stays visible (ms) |
 | `typing-idle-ms` | uint | 100–5000 | `650` | Pause before the next char starts a new text bubble |
+| `typing-display` | choice | `full` / `masked` / `off` | `full` | Show typed text, replace a burst with one fixed privacy label, or hide ordinary characters |
 | `fade-ms` | uint | 0–3000 | `180` | Fade-out length (0 = no fade, instant) |
 | `margin` | uint | 0–1000 | `0`* | Bottom margin in layer-shell mode (px) |
 | `margin-horizontal` | uint | 0–1000 | `0` | Side margin (ignored when `align=center`) |
@@ -115,6 +116,7 @@ Up to 64 icon overrides are supported (`SEEKEY_MAX_ICON_OVERRIDES`).
 | `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` |
 | `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` |
 | `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` |
+| `matugen` | `@matugen:on_surface` | `@matugen:surface@0.86` |
 
 Each preset also sets border, shadow, and placeholder colors. See
 [[Themes and Icons]] for the full palette and how overrides interact with

@@ -19,6 +19,12 @@ There is no implicit XDG fallback unless `--xdg` is passed. The installed
 desktop entry passes it so desktop launches consistently use the per-user
 config. Plain `seekey` keeps the project-local behavior.
 
+An explicitly supplied `--config` path must already exist for normal runs,
+printing, and validation; a typo is reported instead of silently using
+defaults. `--init-config`, `--config-gui`, and `--config-tui` may intentionally
+target a new path and create it when saved. `--validate-config` also reports an
+error when no file was selected.
+
 > Want a one-time XDG bootstrap? `./seekey --init-config --xdg` writes
 > `~/.config/seekey/config.ini` once.
 
@@ -56,10 +62,13 @@ Most settings can be set on the command line (these override the file). Run
 |---|---|
 | `--config <path>` | Use this config file |
 | `--matugen <path>` | Use this matugen `colors.json` |
+| `--xdg` | Use `$XDG_CONFIG_HOME/seekey/config.ini` |
+| `--config-gui` / `--config-tui` | Open an editor with a live overlay preview |
 | `--no-layer-shell` | Force fallback window mode |
 | `--debug-input` | Print raw input events to stderr |
 | `--duration <ms>` | Bubble visible time (100–10000) |
 | `--typing-idle <ms>` | Pause that ends a typing group (100–5000) |
+| `--typing-display full\|masked\|off` | Control whether ordinary typed text is shown |
 | `--fade-ms <ms>` | Fade-out duration (0–3000; 0 = instant) |
 | `--margin <px>` | Bottom margin |
 | `--margin-horizontal <px>` | Side margin (ignored when align=center) |
@@ -80,12 +89,13 @@ Most settings can be set on the command line (these override the file). Run
 [general]
 duration-ms=1200          # how long a bubble stays visible
 typing-idle-ms=650        # pause before next char starts a new text bubble
+typing-display=full       # full / masked / off
 fade-ms=180               # fade-out length (0 = instant)
 margin=96                 # bottom margin (layer-shell mode)
 margin-horizontal=0       # side margin
 max-items=5               # max bubbles at once
 layer-shell=auto          # auto / required / off
-theme=default             # default, nord, dracula, catppuccin, monokai, light
+theme=default             # default, nord, dracula, catppuccin, monokai, light, matugen
 merge-repeats=true        # "Ctrl+C x3" instead of 3 separate bubbles
 merge-modifiers=true      # "Ctrl" → "Ctrl+C" instead of two bubbles
 show-mouse=false          # mouse bubbles off by default
@@ -113,6 +123,21 @@ Two behaviors shape what you see:
   bubble (`[ hello world ]`). After `typing-idle-ms` with no input, the next
   character starts a new bubble.
 
+## Typed-text privacy
+
+`typing-display` controls ordinary character input without hiding shortcuts:
+
+- `full` keeps the current grouped text behavior.
+- `masked` displays one fixed `<Some Characters>` bubble for a typing burst.
+  Its text never grows, so the overlay does not reveal character count.
+- `off` creates no bubble for ordinary characters. Shortcuts such as
+  `Ctrl+C`, modifiers, arrows, Enter, and other non-text keys remain visible.
+
+The GUI/TUI preview follows this setting. In `masked` and `off` modes,
+`--debug-input` also suppresses ordinary character events. Seekey still reads
+keyboard events from evdev to classify them; this setting controls display and
+debug output rather than input-device access.
+
 ## File format notes
 
 - Lines starting with `#` or `;` are comments.
@@ -128,10 +153,18 @@ Two behaviors shape what you see:
   destination.
 - A missing default Matugen cache is ignored. A path explicitly supplied with
   `--matugen` must exist and contain valid JSON.
-- Invalid INI syntax, invalid booleans, out-of-range numbers, unknown themes,
+- `--theme matugen` is resolved again after CLI parsing, so direct overlay
+  launches use generated colors while `--init-config` keeps dynamic
+  `@matugen:` references in the saved file.
+- Invalid INI syntax, invalid booleans, out-of-range numbers, unknown themes or
+  typing-display modes,
   and overlong values fail with a diagnostic instead of being silently
   truncated or converted.
 - The 0.2.0 locations `[style] window-width` and `window-height` remain
   accepted. Saving normalizes them to `[general]`.
 - Saving through either editor preserves comments, unknown keys, and unchanged
-  `@matugen:` references.
+  `@matugen:` references. Theme-derived colors that were absent stay absent, so
+  changing `theme` later still takes effect; removed `[icons]` entries do not
+  reappear after saving.
+- An explicit `--matugen` path is forwarded to the editor preview and to an
+  overlay started from the GUI.

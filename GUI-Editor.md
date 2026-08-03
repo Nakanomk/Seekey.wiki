@@ -7,12 +7,17 @@ It is implemented inside Seekey; fuzzel is not a runtime dependency.
 
 ## Live overlay preview
 
-Opening the GUI also starts a Seekey overlay that renders representative
-shortcut, typing, and arrow bubbles with the current in-memory settings. It
-restarts automatically when an unsaved setting changes. The preview reads a
-private temporary ini file, does not open evdev, does not save edits, and does
-not alter the remembered monitor. Closing the menu stops the preview and
-removes the temporary file. Only one editor preview can exist per user.
+When the real input overlay is not running, opening the GUI starts a sample
+overlay that renders representative shortcut, typing, and arrow bubbles with
+the current in-memory settings. It restarts when an unsaved setting changes.
+If the real overlay is already running, it remains visible and the sample is
+suppressed, so the menu never creates a second key-rendering frame. Stopping
+the real overlay from the menu starts the sample; starting the real overlay
+removes the sample first.
+
+The sample reads a private temporary ini file, does not open evdev, does not
+save edits, and does not alter the remembered monitor. Closing the menu stops
+it and removes the temporary file. Only one editor preview can exist per user.
 
 ## Appearance
 
@@ -22,6 +27,10 @@ spacing. When `~/.config/fuzzel/fuzzel.ini` exists, Seekey reads these keys:
 - `font`, `lines`, `width`, `horizontal-pad`, `vertical-pad`, `inner-pad`
 - `[border] width`, `radius`, `selection-radius`
 - the standard `[colors]` entries
+
+Fuzzel `include=` directives using absolute or `~/` paths are loaded
+recursively. Parent-file values override included values; cycles and nesting
+beyond 16 levels are ignored.
 
 Missing or malformed fuzzel configuration is ignored and built-in fuzzel
 defaults are used. Unsafe dimensions are bounded, so an accidental huge value
@@ -37,6 +46,12 @@ they have already been written into `fuzzel.ini`.
 - When the overlay is stopped, **Start key overlay** saves pending changes and
   launches Seekey. While it is running, this action changes to **Stop key
   overlay** and closes the active overlay without terminating it manually.
+- **Use Matugen colors** applies the wallpaper palette when Seekey can load a
+  valid `colors.json`; otherwise the row shows the missing-file status and is
+  disabled.
+
+When the editor was opened with `--matugen <path>`, the same path is used by
+the live preview and by **Start key overlay**.
 
 The font picker starts with **System default**, then lists installed Pango font
 families. `font-family=inherit` preserves the desktop GTK font; other values

@@ -5,11 +5,12 @@
 `./seekey --config-tui` opens a terminal UI to browse and edit every setting
 without hand-editing ini files.
 
-A Seekey overlay opens alongside the TUI and renders representative key
-bubbles while previewing every in-memory change, including changes that have
-not been saved. It deliberately does not capture physical input, so opening an
-editor cannot duplicate events from the main overlay. The isolated preview
-process and temporary ini are removed when the TUI exits.
+If the real input overlay is not running, a sample overlay opens alongside the
+TUI and renders representative key bubbles while previewing in-memory changes.
+If the real overlay is already running, it stays visible and the sample is
+suppressed, preventing two key-rendering frames. The sample does not capture
+physical input, and its process and temporary ini are removed when the TUI
+exits.
 
 The **top bar** shows the path to the active config file and an `[Unsaved]`
 indicator when there are uncommitted changes.

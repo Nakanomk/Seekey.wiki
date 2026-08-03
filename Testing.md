@@ -21,18 +21,19 @@ So the whole suite runs headless in CI.
 
 ## What's covered
 
-95 unit tests using the vendored
+118 unit tests using the vendored
 [Unity](https://www.throwtheswitch.org/unity) framework (MIT; under
 `tests/vendor/unity/`).
 
 | File | Covers |
 |---|---|
-| `test_config.c` | defaults, search order, strict validation, migration/preservation, themes, Matugen resolution |
-| `test_tui.c` | field value formatting, adjust/reset pure logic, bool `string_target` regression (the `dest != NULL` assertion that prompted the refactor) |
+| `test_config.c` | defaults, search order, strict validation, non-regular path rejection, migration/preservation, themes, Matugen resolution and fallback |
+| `test_tui.c` | field value formatting, adjust/reset pure logic, theme choices, bool `string_target` regression |
 | `test_keynames.c` | key name / icon / shift-pair / modifier-order lookups |
 | `test_runtime_lock.c` | cross-process-style lock exclusion and handoff |
+| `test_preview_session.c` | overlay-state discovery and semantic preview-config comparison |
 | `test_style.c` | generated CSS font escaping and minimum bubble width |
-| `test_window_state.c` | path resolution, save/load roundtrip, malformed-file tolerance, clear |
+| `test_window_state.c` | path resolution, save/load roundtrip, malformed/non-regular-file tolerance, clear |
 | `test_main.c` | test runner entry; registers all suites |
 | `test_helpers.c` / `.h` | shared test helpers |
 
@@ -60,6 +61,6 @@ binary directly.
 
 | Target | Purpose |
 |---|---|
-| `make check` | build + run `build/test_runner` |
+| `make check` | run unit tests, shell syntax, translation checks, and desktop-entry validation when available |
 | `make format` | `clang-format` `src/` and `tests/` (if installed) |
 | `make clean` | remove `seekey`, objects, `build/test_runner`, `locale/` |

@@ -6,7 +6,7 @@
 
 在 `[general]` 里把 `theme` 设成下面之一：
 
-`default` · `light` · `nord` · `dracula` · `catppuccin` · `monokai`
+`default` · `light` · `nord` · `dracula` · `catppuccin` · `monokai` · `matugen`
 
 一个主题一次设七个颜色：foreground、background、border、shadow 和三个 placeholder 颜色。`[style]` 里的单个颜色键**覆盖**预设——不写某个键（或注释掉）就回退到预设值。
 
@@ -20,6 +20,7 @@
 | `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` | `alpha(#bd93f9, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
 | `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` | `alpha(#cba6f7, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
 | `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` | `alpha(#a6e22e, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
+| `matugen` | `@matugen:on_surface` | `@matugen:surface@0.86` | `@matugen:outline@0.45` | `0 7px 22px alpha(#000000, 0.30)` |
 
 | 主题 | placeholder-fg | placeholder-bg | placeholder-border |
 |---|---|---|---|
@@ -29,6 +30,10 @@
 | `dracula` | `alpha(#f8f8f2, 0.70)` | `alpha(#6272a4, 0.62)` | `alpha(#bd93f9, 0.52)` |
 | `catppuccin` | `alpha(#cdd6f4, 0.72)` | `alpha(#585b70, 0.64)` | `alpha(#cba6f7, 0.52)` |
 | `monokai` | `alpha(#f8f8f2, 0.72)` | `alpha(#75715e, 0.64)` | `alpha(#a6e22e, 0.52)` |
+| `matugen` | `@matugen:on_surface@0.74` | `@matugen:surface@0.56` | `@matugen:outline_variant@0.65` |
+
+`matugen` 预设从 `colors.json` 解析这些角色。文件或角色缺失时，会在生成 GTK
+CSS 前回退到静态 `default` 色板。
 
 ## 自定义颜色
 

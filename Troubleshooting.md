@@ -42,6 +42,18 @@ bubbles, it's a rendering/compositor issue (keep reading). If you see
 nothing, it's a permissions issue (or no keyboard is being detected — check
 that the device has keyboard keys).
 
+## Input stops after reconnecting a keyboard or dock
+
+Seekey watches `/dev/input` and automatically drops disconnected devices and
+opens replacement event nodes. A five-second fallback scan covers missed
+filesystem notifications. Run `./seekey --debug-input` to confirm that the new
+device is discovered. If it is repeatedly skipped with `Permission denied`,
+reload the udev rule and log out/in so the `input` group membership applies.
+
+Automatic recovery starts after at least one readable keyboard was found at
+launch. If Seekey started with no readable keyboard at all, fix permissions and
+restart it once.
+
 ## "using fallback window" notice on startup
 
 On GNOME / KDE (or anywhere `gtk4-layer-shell` is missing), seekey prints:
@@ -107,9 +119,18 @@ The TUI uses ncurses. If it renders without color or garbled, your
   `pkill seekey && ./seekey &`.
 - Check which file is actually loaded: `./seekey --print-config` prints the
   source path at the top.
-- Remember the lookup order: `--config <path>` → `<cwd>/seekey.ini` →
-  defaults. There's no `~/.config/` fallback unless you ask for it. See
-  [[Configuration]].
+- Remember the lookup order: `--config <path>` → `--xdg` config →
+  `<cwd>/seekey.ini` → defaults. There's no implicit `~/.config/` fallback
+  unless `--xdg` is used. See [[Configuration]].
+
+## Grouped text does not match my keyboard layout
+
+Seekey receives physical evdev key codes, not text committed by the compositor
+or an input method. Its grouped typing uses a built-in US key map. Named keys,
+modifiers, and shortcut combinations remain useful on non-US layouts, but
+grouped letters and symbols can differ on AZERTY, Dvorak, custom XKB layouts,
+or while using an IME. Use `typing-display=masked` or `off` when exact grouped
+text is unsuitable.
 
 ## Matugen colors not applied
 
@@ -117,8 +138,8 @@ The TUI uses ncurses. If it renders without color or garbled, your
   See [[Matugen Integration]].
 - Check the path: `--matugen <path>` > `$MATUGEN_COLORS` >
   `$XDG_CACHE_HOME/matugen/colors.json` > `~/.cache/matugen/colors.json`.
-- If a role is unknown, seekey leaves the literal `@matugen:role` visible in
-  the bubble so the typo is obvious.
+- Unknown roles use the active theme's static fallback. Validate role names in
+  `colors.json` if the result looks like the default theme.
 
 ## Build fails: package not found
 

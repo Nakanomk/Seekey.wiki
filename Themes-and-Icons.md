@@ -6,7 +6,7 @@
 
 Set `theme` in `[general]` to one of:
 
-`default` · `light` · `nord` · `dracula` · `catppuccin` · `monokai`
+`default` · `light` · `nord` · `dracula` · `catppuccin` · `monokai` · `matugen`
 
 A theme sets seven colors at once: foreground, background, border, shadow,
 and the three placeholder colors. Individual `[style]` color keys **override**
@@ -22,6 +22,7 @@ the preset — leave a key out (or comment it out) to fall back to the preset.
 | `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` | `alpha(#bd93f9, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
 | `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` | `alpha(#cba6f7, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
 | `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` | `alpha(#a6e22e, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
+| `matugen` | `@matugen:on_surface` | `@matugen:surface@0.86` | `@matugen:outline@0.45` | `0 7px 22px alpha(#000000, 0.30)` |
 
 | Theme | placeholder-fg | placeholder-bg | placeholder-border |
 |---|---|---|---|
@@ -31,6 +32,10 @@ the preset — leave a key out (or comment it out) to fall back to the preset.
 | `dracula` | `alpha(#f8f8f2, 0.70)` | `alpha(#6272a4, 0.62)` | `alpha(#bd93f9, 0.52)` |
 | `catppuccin` | `alpha(#cdd6f4, 0.72)` | `alpha(#585b70, 0.64)` | `alpha(#cba6f7, 0.52)` |
 | `monokai` | `alpha(#f8f8f2, 0.72)` | `alpha(#75715e, 0.64)` | `alpha(#a6e22e, 0.52)` |
+| `matugen` | `@matugen:on_surface@0.74` | `@matugen:surface@0.56` | `@matugen:outline_variant@0.65` |
+
+The `matugen` preset resolves these roles from `colors.json`. Missing files or
+roles fall back to the static `default` palette before GTK CSS is generated.
 
 ## Custom colors
 

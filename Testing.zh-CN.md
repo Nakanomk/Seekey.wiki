@@ -18,16 +18,17 @@ make check
 
 ## 覆盖了什么
 
-95 个单元测试，用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
+118 个单元测试，用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
 
 | 文件 | 覆盖 |
 |---|---|
-| `test_config.c` | 默认值、查找顺序、严格校验、迁移与信息保留、主题、Matugen 解析 |
-| `test_tui.c` | 字段值格式化、调整/重置纯逻辑、bool `string_target` 回归（触发重构的那个 `dest != NULL` 断言）、字段分组完整性 |
+| `test_config.c` | 默认值、查找顺序、严格校验、非普通文件路径拒绝、迁移与信息保留、主题、Matugen 解析和回退 |
+| `test_tui.c` | 字段值格式化、调整/重置纯逻辑、主题选项、bool `string_target` 回归、字段分组完整性 |
 | `test_keynames.c` | 按键名 / 图标 / shift 配对 / 修饰键顺序查找 |
 | `test_runtime_lock.c` | 跨进程锁的互斥和释放后接管 |
+| `test_preview_session.c` | 浮层状态探测和预览配置语义比较 |
 | `test_style.c` | 生成 CSS 的字体转义和气泡最小宽度 |
-| `test_window_state.c` | 路径解析、保存/加载往返、坏文件容忍、清除 |
+| `test_window_state.c` | 路径解析、保存/加载往返、坏文件与非普通文件容忍、清除 |
 | `test_main.c` | 测试运行器入口；注册所有套件 |
 | `test_helpers.c` / `.h` | 共享测试辅助 |
 
@@ -46,6 +47,6 @@ TUI 渲染（ncurses）和 GTK 事件循环无法在无头单测里跑。所以 
 
 | 目标 | 用途 |
 |---|---|
-| `make check` | 编译 + 运行 `build/test_runner` |
+| `make check` | 单元测试、脚本语法、翻译检查，以及可用时校验 desktop 文件 |
 | `make format` | 对 `src/` 和 `tests/` 跑 `clang-format`（若已安装）|
 | `make clean` | 删除 `seekey`、object 文件、`build/test_runner`、`locale/` |

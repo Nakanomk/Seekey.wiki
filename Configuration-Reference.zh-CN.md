@@ -14,6 +14,7 @@
 |---|---|---|---|---|
 | `duration-ms` | uint | 100–10000 | `1200` | 气泡可见多久（毫秒）|
 | `typing-idle-ms` | uint | 100–5000 | `650` | 下一个字符开新文字气泡前的停顿 |
+| `typing-display` | choice | `full` / `masked` / `off` | `full` | 显示输入文字、用固定隐私标签代替整段输入，或隐藏普通字符 |
 | `fade-ms` | uint | 0–3000 | `180` | 淡出时长（0 = 无淡出，立即消失）|
 | `margin` | uint | 0–1000 | `0`* | layer-shell 模式下的底边距（像素）|
 | `margin-horizontal` | uint | 0–1000 | `0` | 侧边距（`align=center` 时忽略）|
@@ -107,5 +108,6 @@ Right=➡
 | `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` |
 | `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` |
 | `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` |
+| `matugen` | `@matugen:on_surface` | `@matugen:surface@0.86` |
 
 每个预设还设置了边框、阴影、占位颜色。完整色板和覆盖与预设的关系见 [[Themes-and-Icons.zh-CN]]。

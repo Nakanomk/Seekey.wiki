@@ -58,14 +58,15 @@ bitmask flags, scroll pseudo key-codes, and the public API for
 ### `src/config.c` / `config.h` — configuration
 - `seekey_config_set_defaults` — fills `SeekeyConfig` with hardcoded defaults.
 - Theme presets table (`default`, `light`, `nord`, `dracula`, `catppuccin`,
-  `monokai`) + `seekey_config_apply_theme`.
+  `monokai`, `matugen`) + `seekey_config_apply_theme`.
 - `seekey_config_resolve_path` — picks the config file
   (`--config` → `<cwd>/seekey.ini` → none).
 - `seekey_config_load` — reads the INI with `GKeyFile`, rejects invalid
   values, applies theme then per-key color overrides, reads `[icons]`, and
   accepts the legacy 0.2.0 window-size locations.
 - `seekey_config_save` / `seekey_config_init` / `seekey_config_print` /
-  `seekey_config_validate`.
+  `seekey_config_validate`. Saving preserves sparse theme inheritance, removes
+  deleted icon overrides, and normalizes legacy window-size keys.
 - `seekey_parse_args` — CLI flags override config fields.
 - Matugen helpers: `seekey_matugen_resolve_path`, `seekey_matugen_load`
   (parses `colors.json` into a `GHashTable`), `seekey_matugen_resolve_value`
@@ -78,7 +79,13 @@ of keys) and, if `show-mouse=true`, mouse-like devices. It spawns a
 **background thread** running a `poll(2)` loop across all fds. When a key
 event arrives it builds a `KeyEventMessage`, tracks modifier state and
 shifted/non-shift-modifier flags, and pushes it to the GTK main thread via
-`g_idle_add` (`dispatch_key_event` → the callback). This is why seekey works
+`g_main_context_invoke` (`dispatch_key_event` → the callback). It drains
+`SYN_DROPPED` synchronization events and rebuilds pressed-key state instead of
+leaving modifiers stuck. An inotify watch on `/dev/input`, backed by a
+low-frequency scan, removes disconnected devices and opens newly created event
+nodes without restarting the overlay. Pressed-key state is rebuilt only when
+the keyboard set actually changes, so periodic scans do not break a held
+modifier. This is why seekey works
 on any compositor: it never touches the Wayland keyboard protocol.
 Before opening devices it takes a user-scoped `flock(2)` runtime lock, so only
 one Seekey process can capture input at a time.
@@ -115,7 +122,7 @@ zeroed state), `seekey_window_state_save` (writes the connector name, e.g.
 (matches a connector against `GdkDisplay`'s monitors).
 
 ### `src/tui.c` / `tui.h` — terminal editor
-The `--config-tui` editor (ncurses). Builds a `TuiField` array (34 fields)
+The `--config-tui` editor (ncurses). Builds a `TuiField` array (35 fields)
 describing each setting — type (`TUI_UINT` / `TUI_STRING` / `TUI_CHOICE` /
 `TUI_BOOL` / `TUI_COLOR`), target pointer, min/max/step, default. The
 **pure helper** functions (`tui_field_value`, `tui_adjust_field`,
@@ -133,7 +140,8 @@ The biggest file. Responsibilities:
   load saved monitor state, start `input.c`.
 - **Bubble logic**: `on_key_event` (the callback from `input.c`) decides
   whether to merge into the last bubble (`merge-repeats`, `merge-modifiers`),
-  start/extend a typing group, or create a new bubble. Each bubble schedules
+  start/extend a typing group, mask/suppress typed text according to
+  `typing-display`, or create a new bubble. Each bubble schedules
   a `duration-ms` timeout; if `disappear=fade`, a two-phase removal adds the
   `fading` CSS class then removes the widget after `fade-ms`. `trim_bubbles`
   enforces `max-items`.
@@ -145,7 +153,7 @@ The biggest file. Responsibilities:
 ```
 /dev/input/event*  ──libevdev──▶  input.c  poll thread
                                       │ builds KeyEventMessage
-                                      │ g_idle_add(dispatch_key_event)
+                                      │ g_main_context_invoke(dispatch_key_event)
                                       ▼
                           main.c  on_key_event  (GTK main thread)
                                       │ merge? typing group? new bubble?
@@ -163,13 +171,15 @@ The biggest file. Responsibilities:
   trade-off: it needs read access to `/dev/input/event*` (see
   [[Troubleshooting]]).
 - **One overlay per user session.** The normal `GtkApplication` owns the
-  `dev.seekey` application ID and repeated activations present its existing
-  window. The input runtime lock is a second line of defense for non-standard
-  launches.
+  `dev.seekey` application ID. An overlay runtime lock remains authoritative
+  when the session bus is unavailable, while the input lock separately ensures
+  only one process reads evdev. A normal overlay also holds the preview lock,
+  so an editor preview and real overlay cannot coexist.
 - **Runtime `dlopen` for layer-shell.** Lets one binary work on both
   layer-shell and non-layer-shell desktops; the library is optional.
 - **Thread → main-thread marshaling.** evdev polling blocks, so it lives in
-  a thread; all GTK calls happen on the main thread via `g_idle_add`.
+  a thread; all GTK calls happen on the main thread via
+  `g_main_context_invoke`.
 - **Click-through via empty input region** on the `GdkSurface`, plus
   `KEYBOARD_MODE_NONE` so keyboard focus is never stolen.
 - **Config as a plain struct.** No accessors/getters; `SeekeyConfig` fields
@@ -178,8 +188,13 @@ The biggest file. Responsibilities:
 - **Isolated live editor preview.** `preview_session.c` serializes the
   effective in-memory configuration to a private temporary ini and runs a
   non-unique Seekey overlay child. The child renders representative bubbles
-  through the normal GTK/CSS path but never opens evdev. A user-scoped preview
-  lock prevents duplicate preview windows. `PR_SET_PDEATHSIG`, explicit
-  shutdown, and temporary-file cleanup prevent orphan previews.
+  through the normal GTK/CSS path but never opens evdev. Before starting it,
+  the editor queries both the `dev.seekey` application ID and overlay lock; an
+  existing real overlay remains the only visible rendering surface. A
+  user-scoped preview lock prevents duplicate preview windows and blocks an
+  external normal launch until the editor preview closes. Crashed preview
+  children are reaped and restarted; bounded shutdown, `PR_SET_PDEATHSIG`, and
+  temporary-file cleanup prevent hangs and orphans. Runtime-only options such
+  as `--matugen <path>` are forwarded to the child.
 
 See [[Testing]] for how the pure logic is tested without a display.
