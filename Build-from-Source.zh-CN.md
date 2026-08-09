@@ -8,12 +8,12 @@
 
 | 发行版 | 命令 |
 |---|---|
-| Arch | `sudo pacman -S gtk4 libevdev json-glib ncurses pkgconf gcc make` |
-| Fedora | `sudo dnf install gtk4-devel libevdev-devel json-glib-devel ncurses-devel pkgconf-pkg-config gcc make` |
-| Debian / Ubuntu | `sudo apt install libgtk-4-dev libevdev-dev libjson-glib-dev libncursesw5-dev pkg-config build-essential` |
-| openSUSE | `sudo zypper install gtk4-devel libevdev-devel ncurses-devel json-glib-devel pkg-config gcc make` |
-| Alpine | `sudo apk add gtk4-dev libevdev-dev ncurses-dev json-glib-dev pkgconf gcc make musl-dev` |
-| Void | `sudo xbps-install gtk4-devel libevdev-devel ncurses-devel json-glib-devel pkg-config gcc make` |
+| Arch | `sudo pacman -S gtk4 libevdev json-glib ncurses gettext pkgconf gcc make` |
+| Fedora | `sudo dnf install gtk4-devel libevdev-devel json-glib-devel ncurses-devel gettext pkgconf-pkg-config gcc make` |
+| Debian / Ubuntu | `sudo apt install libgtk-4-dev libevdev-dev libjson-glib-dev libncursesw5-dev gettext pkg-config build-essential` |
+| openSUSE | `sudo zypper install gtk4-devel libevdev-devel ncurses-devel json-glib-devel gettext-tools pkg-config gcc make` |
+| Alpine | `sudo apk add gtk4-dev libevdev-dev ncurses-dev json-glib-dev gettext pkgconf gcc make musl-dev` |
+| Void | `sudo xbps-install gtk4-devel libevdev-devel ncurses-devel json-glib-devel gettext pkg-config gcc make` |
 
 ### 可选：`gtk4-layer-shell`
 
@@ -58,7 +58,7 @@ make uninstall      # 删除已安装文件
 make install PREFIX=$HOME/.local
 ```
 
-`make install` 会把二进制放到 `$PREFIX/bin/seekey`、示例配置放到 `$PREFIX/share/seekey/seekey.ini.example`、翻译放到 `$PREFIX/share/locale/<lang>/`。
+`make install` 会把二进制放到 `$PREFIX/bin/seekey`、示例配置放到 `$PREFIX/share/seekey/seekey.ini.example`、desktop 文件放到 `$PREFIX/share/applications/`、翻译放到 `$PREFIX/share/locale/<lang>/`。
 
 输入权限仍需自己配——见 [[Installation.zh-CN#输入权限]]。
 
@@ -68,7 +68,7 @@ make install PREFIX=$HOME/.local
 |---|---|
 | `make` / `make all` | 编译 `seekey` + 编译翻译（`.mo`）|
 | `make check` | 编译并运行单元测试 |
-| `make install` | 安装二进制、配置示例、翻译 |
+| `make install` | 安装二进制、配置示例、desktop 文件、翻译 |
 | `make uninstall` | 删除已安装文件 |
 | `make pot` | 从源码重新生成 `po/seekey.pot`（需要 `xgettext`）|
 | `make mo` | 把 `.po` 编译成 `.mo`，放到 `locale/` |

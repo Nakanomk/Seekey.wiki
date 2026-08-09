@@ -21,7 +21,7 @@ So the whole suite runs headless in CI.
 
 ## What's covered
 
-120 unit tests using the vendored
+123 unit tests using the vendored
 [Unity](https://www.throwtheswitch.org/unity) framework (MIT; under
 `tests/vendor/unity/`).
 

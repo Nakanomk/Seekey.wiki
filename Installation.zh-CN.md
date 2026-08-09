@@ -36,7 +36,7 @@
    - 写 `/etc/udev/rules.d/99-seekey.rules`，让 `input` 组访问 `/dev/input/event*`（权限 `0660`）。
    - 不存在 `input` 组就创建，并把当前用户加进去。
    - 重新加载 udev 规则。
-6. **打印合成器提示** —— 识别你的桌面，若不支持 `wlr-layer-shell`（GNOME / KDE）会提醒你设 `layer-shell=off`。
+6. **打印合成器提示** —— 识别你的桌面；GNOME / KDE 会提示使用降级模式，若合成器支持 layer-shell 但当前构建缺少 `gtk4-layer-shell` 也会明确警告。
 
 > 安装脚本**不会**加开机自启项。见 [[Autostart.zh-CN]]。
 

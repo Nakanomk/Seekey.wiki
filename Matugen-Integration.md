@@ -70,6 +70,11 @@ An unknown role is left unresolved by the parser. Before rendering, Seekey
 replaces unresolved color references with the active theme's static fallback,
 so malformed or incomplete palettes cannot produce invalid GTK CSS.
 
+GUI/TUI saves preserve the original `@matugen:` references rather than writing
+the currently resolved hex values. This remains true if `colors.json` changes
+while an editor is open or the configuration is saved to a new path. A color
+changed manually in the editor is intentionally saved as a static override.
+
 ## Where seekey looks for `colors.json`
 
 Resolution order (first match wins):

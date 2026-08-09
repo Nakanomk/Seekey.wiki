@@ -50,9 +50,9 @@ filesystem notifications. Run `./seekey --debug-input` to confirm that the new
 device is discovered. If it is repeatedly skipped with `Permission denied`,
 reload the udev rule and log out/in so the `input` group membership applies.
 
-Automatic recovery starts after at least one readable keyboard was found at
-launch. If Seekey started with no readable keyboard at all, fix permissions and
-restart it once.
+If no readable keyboard exists at launch, Seekey keeps the placeholder visible
+and continues watching and scanning `/dev/input`. Fixing permissions or
+connecting a keyboard is enough; the overlay does not need to be restarted.
 
 ## "using fallback window" notice on startup
 

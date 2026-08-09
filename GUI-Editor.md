@@ -22,7 +22,8 @@ it and removes the temporary file. Only one editor preview can exist per user.
 ## Appearance
 
 The menu follows fuzzel's prompt, counter, selection, fixed-row layout, and
-spacing. When `~/.config/fuzzel/fuzzel.ini` exists, Seekey reads these keys:
+spacing. Seekey uses Fuzzel's normal lookup order: the user
+`fuzzel/fuzzel.ini` first, then `$XDG_CONFIG_DIRS`. It reads these keys:
 
 - `font`, `lines`, `width`, `horizontal-pad`, `vertical-pad`, `inner-pad`
 - `[border] width`, `radius`, `selection-radius`
@@ -49,6 +50,10 @@ they have already been written into `fuzzel.ini`.
 - **Use Matugen colors** applies the wallpaper palette when Seekey can load a
   valid `colors.json`; otherwise the row shows the missing-file status and is
   disabled.
+
+When no config file was selected, **Save configuration** writes
+`<cwd>/seekey.ini`, matching plain Seekey and the TUI. Desktop launches pass
+`--xdg`, so their menu continues to save `$XDG_CONFIG_HOME/seekey/config.ini`.
 
 When the editor was opened with `--matugen <path>`, the same path is used by
 the live preview and by **Start key overlay**.

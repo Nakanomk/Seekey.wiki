@@ -46,8 +46,9 @@ group (it will tell you).
      `/dev/input/event*` (mode `0660`).
    - Creates the `input` group if missing and adds your user to it.
    - Reloads udev rules.
-6. **Prints compositor hints** — detects your desktop and warns if it lacks
-   `wlr-layer-shell` (GNOME / KDE), suggesting `layer-shell=off`.
+6. **Prints compositor hints** — detects your desktop, warns when GNOME / KDE
+   requires fallback mode, and reports when a layer-shell compositor was
+   detected but this build lacks `gtk4-layer-shell`.
 
 > The installer does **not** add an autostart entry. See [[Autostart]].
 

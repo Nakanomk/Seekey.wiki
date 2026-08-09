@@ -17,8 +17,9 @@
 
 ## 外观
 
-菜单复刻 fuzzel 的提示行、计数器、选中行、固定行数和间距。存在
-`~/.config/fuzzel/fuzzel.ini` 时会读取：
+菜单复刻 fuzzel 的提示行、计数器、选中行、固定行数和间距，并遵循 Fuzzel
+的标准查找顺序：先读用户的 `fuzzel/fuzzel.ini`，再查 `$XDG_CONFIG_DIRS`。
+它会读取：
 
 - `font`、`lines`、`width`、`horizontal-pad`、`vertical-pad`、`inner-pad`
 - `[border]` 中的 `width`、`radius`、`selection-radius`
@@ -40,6 +41,10 @@ fuzzel 配置不存在或损坏时会直接使用内置默认值。尺寸值有�
   时，该操作会变为**关闭按键浮层**，无需手动结束进程。
 - **使用 Matugen 配色**会在 Seekey 能加载有效 `colors.json` 时应用壁纸调色板；
   文件缺失时该行会显示缺失状态并禁用。
+
+没有选中配置文件时，**保存配置**会写入 `<cwd>/seekey.ini`，与普通 Seekey 和
+TUI 一致。desktop 启动会传入 `--xdg`，因此菜单仍保存到
+`$XDG_CONFIG_HOME/seekey/config.ini`。
 
 若编辑器通过 `--matugen <path>` 打开，实时预览和**启动按键浮层**都会继续使用
 同一路径。

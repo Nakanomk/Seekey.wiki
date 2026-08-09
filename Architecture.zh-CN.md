@@ -51,14 +51,14 @@ seekey/
 ### `src/config.c` / `config.h` —— 配置
 - `seekey_config_set_defaults` —— 用硬编码默认值填充 `SeekeyConfig`。
 - 主题预设表（`default`、`light`、`nord`、`dracula`、`catppuccin`、`monokai`、`matugen`）+ `seekey_config_apply_theme`。
-- `seekey_config_resolve_path` —— 选配置文件（`--config` → `<cwd>/seekey.ini` → 无）。
+- `seekey_config_resolve_path` —— 选配置文件（`--config` → `--xdg` → `<cwd>/seekey.ini` → 无）。
 - `seekey_config_load` —— 用 `GKeyFile` 读 INI，拒绝非法值，应用主题后再应用逐键颜色覆盖，读 `[icons]`，并兼容 0.2.0 的窗口尺寸位置。
-- `seekey_config_save` / `seekey_config_init` / `seekey_config_print` / `seekey_config_validate`。保存时保留稀疏主题继承，清除已删除的图标覆盖，并规范旧版窗口尺寸键。
+- `seekey_config_save` / `seekey_config_init` / `seekey_config_print` / `seekey_config_validate`。保存时保留稀疏主题继承，确保 Matugen 引用在调色板变化和另存为后仍保持动态，清除已删除的图标覆盖，并规范旧版窗口尺寸键。
 - `seekey_parse_args` —— CLI 参数覆盖配置字段。
 - Matugen 辅助：`seekey_matugen_resolve_path`、`seekey_matugen_load`（把 `colors.json` 解析成 `GHashTable`）、`seekey_matugen_resolve_value`（把 `@matugen:role@0.86` 变成 `alpha(#hex, 0.86)`）。
 
 ### `src/input.c` —— evdev 捕获
-输入侧。`seekey_input_new` 先取得用户级 `flock(2)` 运行时锁，保证同时只有一个 Seekey 进程采集输入；随后用 `libevdev` 打开**所有** `/dev/input/event*` 设备，保留看起来像键盘的（有一组有用按键）设备，若 `show-mouse=true` 还保留鼠标类设备。它起一个**后台线程**跑跨所有 fd 的 `poll(2)` 循环。按键事件到来时构造 `KeyEventMessage`，跟踪修饰键状态和 shifted/非 shift 修饰键标志，通过 `g_main_context_invoke`（`dispatch_key_event` → 回调）推到 GTK 主线程。遇到 `SYN_DROPPED` 时会排空同步事件并重建按下状态，避免修饰键卡住。`/dev/input` 上的 inotify 监视配合低频兜底扫描，会移除已断开的设备并自动打开新建的事件节点。只有键盘集合确实变化时才重建按下状态，因此周期扫描不会破坏持续按住的修饰键。这就是 seekey 能在任何合成器上工作的原因：它不碰 Wayland 键盘协议。
+输入侧。`seekey_input_new` 先取得用户级 `flock(2)` 运行时锁，保证同时只有一个 Seekey 进程采集输入；随后用 `libevdev` 打开**所有** `/dev/input/event*` 设备，保留看起来像键盘的（有一组有用按键）设备，若 `show-mouse=true` 还保留鼠标类设备。它起一个**后台线程**跑跨所有 fd 的 `poll(2)` 循环。按键事件到来时构造 `KeyEventMessage`，跟踪修饰键状态和 shifted/非 shift 修饰键标志，通过 `g_main_context_invoke`（`dispatch_key_event` → 回调）推到 GTK 主线程。遇到 `SYN_DROPPED` 时会排空同步事件并重建按下状态，避免修饰键卡住。`/dev/input` 上的 inotify 监视配合低频兜底扫描，会移除已断开的设备并自动打开新建的事件节点。只有键盘集合确实变化时才重建按下状态，因此周期扫描不会破坏持续按住的修饰键。即使启动时没有可读键盘，轮询线程也会保持运行，让后续权限变化或热插拔自动恢复。这就是 seekey 能在任何合成器上工作的原因：它不碰 Wayland 键盘协议。
 
 ### `src/keynames.c` —— 按键标签
 静态表把 evdev 键码（`linux/input-event-codes.h` 里的 `KEY_*`）映射到人类可读标签（`Backspace`、`Enter`、`Up`、`Volume Up`、…）。提供 `seekey_key_name`、`seekey_key_text`（某键打出的字符，区分 shifted）、`seekey_key_icon`（应用 `[icons]` 覆盖）、`seekey_is_modifier`、`seekey_modifier_order`（Ctrl/Shift/Alt/Super 在组合里的规范显示顺序）。

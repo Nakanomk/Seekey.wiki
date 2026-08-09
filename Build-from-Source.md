@@ -8,12 +8,12 @@ Prefer to build manually instead of using `install.sh`? Here's how.
 
 | Distro | Command |
 |---|---|
-| Arch | `sudo pacman -S gtk4 libevdev json-glib ncurses pkgconf gcc make` |
-| Fedora | `sudo dnf install gtk4-devel libevdev-devel json-glib-devel ncurses-devel pkgconf-pkg-config gcc make` |
-| Debian / Ubuntu | `sudo apt install libgtk-4-dev libevdev-dev libjson-glib-dev libncursesw5-dev pkg-config build-essential` |
-| openSUSE | `sudo zypper install gtk4-devel libevdev-devel ncurses-devel json-glib-devel pkg-config gcc make` |
-| Alpine | `sudo apk add gtk4-dev libevdev-dev ncurses-dev json-glib-dev pkgconf gcc make musl-dev` |
-| Void | `sudo xbps-install gtk4-devel libevdev-devel ncurses-devel json-glib-devel pkg-config gcc make` |
+| Arch | `sudo pacman -S gtk4 libevdev json-glib ncurses gettext pkgconf gcc make` |
+| Fedora | `sudo dnf install gtk4-devel libevdev-devel json-glib-devel ncurses-devel gettext pkgconf-pkg-config gcc make` |
+| Debian / Ubuntu | `sudo apt install libgtk-4-dev libevdev-dev libjson-glib-dev libncursesw5-dev gettext pkg-config build-essential` |
+| openSUSE | `sudo zypper install gtk4-devel libevdev-devel ncurses-devel json-glib-devel gettext-tools pkg-config gcc make` |
+| Alpine | `sudo apk add gtk4-dev libevdev-dev ncurses-dev json-glib-dev gettext pkgconf gcc make musl-dev` |
+| Void | `sudo xbps-install gtk4-devel libevdev-devel ncurses-devel json-glib-devel gettext pkg-config gcc make` |
 
 ### Optional: `gtk4-layer-shell`
 
@@ -66,8 +66,8 @@ make install PREFIX=$HOME/.local
 ```
 
 `make install` puts the binary in `$PREFIX/bin/seekey`, the example config in
-`$PREFIX/share/seekey/seekey.ini.example`, and translations in
-`$PREFIX/share/locale/<lang>/`.
+`$PREFIX/share/seekey/seekey.ini.example`, the desktop entry in
+`$PREFIX/share/applications/`, and translations in `$PREFIX/share/locale/<lang>/`.
 
 You still need input permissions — see [[Installation#input-permissions]].
 
@@ -77,7 +77,7 @@ You still need input permissions — see [[Installation#input-permissions]].
 |---|---|
 | `make` / `make all` | Build `seekey` + compile translations (`.mo`) |
 | `make check` | Build and run the unit tests |
-| `make install` | Install binary, config sample, translations |
+| `make install` | Install binary, config sample, desktop entry, translations |
 | `make uninstall` | Remove installed files |
 | `make pot` | Regenerate `po/seekey.pot` from source (needs `xgettext`) |
 | `make mo` | Compile `.po` → `.mo` under `locale/` |

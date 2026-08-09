@@ -60,13 +60,14 @@ bitmask flags, scroll pseudo key-codes, and the public API for
 - Theme presets table (`default`, `light`, `nord`, `dracula`, `catppuccin`,
   `monokai`, `matugen`) + `seekey_config_apply_theme`.
 - `seekey_config_resolve_path` — picks the config file
-  (`--config` → `<cwd>/seekey.ini` → none).
+  (`--config` → `--xdg` → `<cwd>/seekey.ini` → none).
 - `seekey_config_load` — reads the INI with `GKeyFile`, rejects invalid
   values, applies theme then per-key color overrides, reads `[icons]`, and
   accepts the legacy 0.2.0 window-size locations.
 - `seekey_config_save` / `seekey_config_init` / `seekey_config_print` /
   `seekey_config_validate`. Saving preserves sparse theme inheritance, removes
-  deleted icon overrides, and normalizes legacy window-size keys.
+  deleted icon overrides, keeps Matugen references dynamic across palette
+  changes and Save As, and normalizes legacy window-size keys.
 - `seekey_parse_args` — CLI flags override config fields.
 - Matugen helpers: `seekey_matugen_resolve_path`, `seekey_matugen_load`
   (parses `colors.json` into a `GHashTable`), `seekey_matugen_resolve_value`
@@ -85,8 +86,9 @@ leaving modifiers stuck. An inotify watch on `/dev/input`, backed by a
 low-frequency scan, removes disconnected devices and opens newly created event
 nodes without restarting the overlay. Pressed-key state is rebuilt only when
 the keyboard set actually changes, so periodic scans do not break a held
-modifier. This is why seekey works
-on any compositor: it never touches the Wayland keyboard protocol.
+modifier. The polling thread remains alive even when no keyboard was readable
+at launch, allowing later permission changes or hotplug to recover. This is why
+seekey works on any compositor: it never touches the Wayland keyboard protocol.
 Before opening devices it takes a user-scoped `flock(2)` runtime lock, so only
 one Seekey process can capture input at a time.
 

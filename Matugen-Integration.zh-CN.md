@@ -64,6 +64,10 @@ placeholder-foreground=@matugen:on_surface@0.74
 解析器会保留未知角色；渲染前 Seekey 会把仍未解析的颜色引用替换为当前
 主题的静态回退颜色，因此不完整或写错的调色板不会生成无效 GTK CSS。
 
+GUI/TUI 保存时会保留原始 `@matugen:` 引用，而不是写入当时解析出的 hex。
+即使编辑器打开期间 `colors.json` 发生变化，或把配置另存到新路径，引用仍会
+保持动态；在编辑器里手动改过的颜色则会按预期保存成静态覆盖。
+
 ## seekey 去哪找 `colors.json`
 
 解析顺序（先匹配的优先）：
