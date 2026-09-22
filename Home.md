@@ -14,7 +14,7 @@ If you're new, the fastest path is:
 ```sh
 make                       # build
 ./seekey --init-config     # drop a starter ./seekey.ini (optional)
-./seekey --config-gui      # graphical launcher-style editor (optional)
+./seekey --config-gui      # settings menu (native via fuzzel, GTK fallback)
 ./seekey --config-tui      # tweak settings in a terminal UI (optional)
 ./seekey                   # run
 ```

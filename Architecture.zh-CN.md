@@ -21,7 +21,8 @@ seekey/
 │   ├── seekey.h               共享类型 + input/keyname 公开 API
 │   ├── main.c                 GTK 应用、事件循环、气泡逻辑
 │   ├── config.c / .h          配置加载/保存/解析、主题、matugen
-│   ├── gui.c / .h             fuzzel 风格图形配置菜单
+│   ├── gui.c / .h             内置 GTK 回退配置菜单 + 共享助手
+│   ├── fuzzel_menu.c          由真 fuzzel 会话驱动的配置菜单
 │   ├── style.c / .h           浮层 CSS 生成
 │   ├── tui.c / .h             TUI 编辑器（ncurses）
 │   ├── preview_session.c / .h  GUI/TUI 共用的独立实时浮层
@@ -81,6 +82,15 @@ seekey/
 普通浮层也会持有预览锁，避免外部启动与编辑器样例叠加。崩溃的样例会被回收并
 重启；有时限的停止流程、`PR_SET_PDEATHSIG` 和临时文件清理共同避免卡死或残留预览进程。像
 `--matugen <path>` 这类只存在于运行时的选项也会继续传给子进程。
+
+### `src/gui.c` / `gui.h` + `src/fuzzel_menu.c` —— 配置菜单前端
+`--config-gui` 优先使用**真正的 fuzzel 会话**：每个列表页就是一次短生命周期的
+`fuzzel --dmenu` 进程，输入页用 `--prompt-only` 加 `--search` 预填当前值
+（fuzzel >= 1.11）。基础 `fuzzel --check-config` 探测为整个菜单把关；第二次
+能力探测会在 fuzzel >= 1.14 上为列表页启用 `--only-match`。fuzzel 缺失、
+过旧或配置损坏时回退到 `gui.c` 的内置 GTK 菜单。两个前端共享 `TuiField`
+模型和同一套动作：预览会话启动/同步、配置保存/重载、浮层启动/关闭，以及
+desktop 启动偏好。
 
 ### `src/main.c` —— 应用
 最大的文件。职责：

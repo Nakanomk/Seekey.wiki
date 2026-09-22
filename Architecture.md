@@ -25,7 +25,8 @@ seekey/
 │   ├── seekey.h               shared types + public input/keyname API
 │   ├── main.c                 GTK app, event loop, bubble logic
 │   ├── config.c / .h          config load/save/parse, themes, matugen
-│   ├── gui.c / .h             fuzzel-style graphical config menu
+│   ├── gui.c / .h             built-in GTK fallback config menu + shared helpers
+│   ├── fuzzel_menu.c          config menu driven by real fuzzel sessions
 │   ├── style.c / .h           overlay CSS generation
 │   ├── tui.c / .h             TUI editor (ncurses)
 │   ├── preview_session.c / .h  isolated live overlay for GUI/TUI editors
@@ -131,6 +132,17 @@ describing each setting — type (`TUI_UINT` / `TUI_STRING` / `TUI_CHOICE` /
 `tui_reset_field`, `tui_nearest_color_index`, `tui_current_choice_index`)
 are unit-tested without ncurses. The ncurses rendering code is gated by
 `#ifdef SEEKEY_TEST` so the test build skips it.
+
+### `src/gui.c` / `gui.h` + `src/fuzzel_menu.c` — configuration menu frontends
+`--config-gui` prefers a **real fuzzel session**: every list page is one
+short-lived `fuzzel --dmenu` process, and input pages use `--prompt-only`
+plus `--search` to prefill the current value (fuzzel >= 1.11). A baseline
+`fuzzel --check-config` probe gates the whole menu; a second capability probe
+enables `--only-match` for list pages on fuzzel >= 1.14. Missing, old, or
+broken fuzzel setups fall back to the built-in GTK menu in `gui.c`. Both
+frontends share the `TuiField` model and the same actions: preview session
+start/sync, config save/reload, overlay start/stop, and the desktop-launch
+preference.
 
 ### `src/main.c` — the app
 The biggest file. Responsibilities:

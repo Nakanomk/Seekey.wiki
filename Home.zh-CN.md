@@ -13,7 +13,7 @@
 ```sh
 make                       # 编译
 ./seekey --init-config     # 生成一个 ./seekey.ini 起点（可选）
-./seekey --config-gui      # 图形化启动器式配置菜单（可选）
+./seekey --config-gui      # 设置菜单（有 fuzzel 时原生驱动，否则 GTK 回退）
 ./seekey --config-tui      # 在终端里改设置（可选）
 ./seekey                   # 运行
 ```

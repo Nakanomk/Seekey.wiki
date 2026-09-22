@@ -8,8 +8,8 @@
 make check
 ```
 
-会编译 `build/test_runner` 并运行它。测试构建刻意用和主构建不同的标志：
-
+会先编译完整的 `seekey` 二进制，再编译并运行 `build/test_runner`。测试二进制
+刻意使用与主构建不同的标志：
 - `-DSEEKEY_TEST` —— 把 `src/tui.c` 里的 ncurses 渲染代码关掉，这样无需终端就能测纯辅助函数。
 - `-DG_DISABLE_ASSERT` —— 关掉生产路径里 `g_assert` 的副作用。
 - 只链接 **glib / gobject / gio / json-glib / gtk4** + 内置 Unity 框架——不要 ncurses、不要 libevdev、不要 layer-shell、不需要显示器。
@@ -18,12 +18,12 @@ make check
 
 ## 覆盖了什么
 
-123 个单元测试，用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
+126 个单元测试，使用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
 
 | 文件 | 覆盖 |
 |---|---|
 | `test_config.c` | 默认值、查找顺序、严格校验、非普通文件路径拒绝、迁移与信息保留、主题、Matugen 解析和回退 |
-| `test_tui.c` | 字段值格式化、调整/重置纯逻辑、主题选项、bool `string_target` 回归、字段分组完整性 |
+| `test_tui.c` | 字段值格式化、调整/重置、编辑器输入校验与防截断、主题选项、bool `string_target` 回归、字段分组完整性 |
 | `test_keynames.c` | 按键名 / 图标 / shift 配对 / 修饰键顺序查找 |
 | `test_runtime_lock.c` | 跨进程锁的互斥和释放后接管 |
 | `test_preview_session.c` | 浮层状态探测和预览配置语义比较 |
@@ -34,7 +34,7 @@ make check
 
 ## 为什么用纯辅助函数？
 
-TUI 渲染（ncurses）和 GTK 事件循环无法在无头单测里跑。所以 `src/tui.c` 里可测的逻辑被拆成纯函数（`tui_field_value`、`tui_adjust_field`、`tui_reset_field`、`tui_nearest_color_index`、`tui_current_choice_index`），它们操作 `TuiField`/`SeekeyConfig` 不做 I/O。ncurses 代码路径用 `#ifdef SEEKEY_TEST` 包裹。`config.c`、`keynames.c`、`window_state.c` 也是同样模式，所以它们能直接编译进测试二进制。
+TUI 渲染（ncurses）和 GTK 事件循环无法在无头单测里跑。所以 `src/tui.c` 里可测的逻辑被拆成纯函数（`tui_field_value`、`tui_adjust_field`、`tui_reset_field`、`tui_field_input_valid`、`tui_field_apply_input`、`tui_nearest_color_index`、`tui_current_choice_index`），它们操作 `TuiField`/`SeekeyConfig` 不做 I/O。ncurses 代码路径用 `#ifdef SEEKEY_TEST` 包裹。`config.c`、`keynames.c`、`window_state.c` 也是同样模式，所以它们能直接编译进测试二进制。
 
 ## 加一个测试
 
@@ -47,6 +47,6 @@ TUI 渲染（ncurses）和 GTK 事件循环无法在无头单测里跑。所以 
 
 | 目标 | 用途 |
 |---|---|
-| `make check` | 单元测试、脚本语法、翻译检查，以及可用时校验 desktop 文件 |
-| `make format` | 对 `src/` 和 `tests/` 跑 `clang-format`（若已安装）|
+| `make check` | 编译完整二进制，再运行单元测试、脚本语法、翻译检查，以及可用时校验 desktop 文件 |
+| `make format` | 按仓库固定的 `.clang-format` 格式化 `src/` 和 `tests/`；未安装 clang-format 时失败 |
 | `make clean` | 删除 `seekey`、object 文件、`build/test_runner`、`locale/` |

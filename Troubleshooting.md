@@ -6,30 +6,36 @@ Common problems and fixes.
 
 ## No bubbles appear on first run
 
-**Cause:** seekey can't read `/dev/input/event*`. Those nodes are normally
-root-only.
+**Cause:** seekey cannot read `/dev/input/event*`; those nodes are normally
+unavailable to unprivileged processes.
 
-**Fix (recommended):** run the installer, which sets up a udev rule and the
-`input` group:
+**Fix (recommended):** run the installer. Its udev rule grants the active
+local login session an ACL, without persistent group membership:
 
 ```sh
 ./install.sh
 ```
 
-Then **log out and back in** so the new group membership takes effect
-(the installer warns you about this).
-
-**Fix (manual):** do what the installer does by hand:
+The ACL normally takes effect immediately. If the installer reports that
+`uaccess` is unavailable, use the broader compatibility fallback and then log
+out and back in:
 
 ```sh
-sudo groupadd input                       # if it doesn't exist
-sudo usermod -aG input "$USER"            # then log out and back in
-# udev rule so the input group can read event devices:
-echo 'KERNEL=="event*", SUBSYSTEM=="input", GROUP="input", MODE="0660"' \
-  | sudo tee /etc/udev/rules.d/99-seekey.rules
-sudo udevadm control --reload-rules
-sudo udevadm trigger
+./install.sh --input-group
 ```
+
+**Fix (manual):** install the repository rule and reload input devices:
+
+```sh
+sudo install -Dm644 data/70-seekey-input.rules \
+  /etc/udev/rules.d/70-seekey-input.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=input
+```
+
+The rule includes group `input` and mode `0660` for non-logind systems, but
+joining that group should remain an explicit fallback: every member can read
+all keyboard and mouse events.
 
 **Quick check** (does seekey see input at all?):
 
@@ -48,7 +54,8 @@ Seekey watches `/dev/input` and automatically drops disconnected devices and
 opens replacement event nodes. A five-second fallback scan covers missed
 filesystem notifications. Run `./seekey --debug-input` to confirm that the new
 device is discovered. If it is repeatedly skipped with `Permission denied`,
-reload the udev rule and log out/in so the `input` group membership applies.
+reload the udev rule. When using the `--input-group` fallback, also log out and
+back in after the membership change.
 
 If no readable keyboard exists at launch, Seekey keeps the placeholder visible
 and continues watching and scanning `/dev/input`. Fixing permissions or

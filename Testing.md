@@ -8,8 +8,8 @@
 make check
 ```
 
-This builds `build/test_runner` and runs it. The test build deliberately uses
-different flags than the main build:
+This first builds the complete `seekey` binary, then builds and runs
+`build/test_runner`. The test binary deliberately uses different flags:
 
 - `-DSEEKEY_TEST` — gates out the ncurses rendering code in `src/tui.c` so
   the pure helpers can be tested without a terminal.
@@ -21,14 +21,14 @@ So the whole suite runs headless in CI.
 
 ## What's covered
 
-123 unit tests using the vendored
+126 unit tests using the vendored
 [Unity](https://www.throwtheswitch.org/unity) framework (MIT; under
 `tests/vendor/unity/`).
 
 | File | Covers |
 |---|---|
 | `test_config.c` | defaults, search order, strict validation, non-regular path rejection, migration/preservation, themes, Matugen resolution and fallback |
-| `test_tui.c` | field value formatting, adjust/reset pure logic, theme choices, bool `string_target` regression |
+| `test_tui.c` | field formatting, adjustment/reset logic, editor input validation and truncation prevention, theme choices, bool `string_target` regression |
 | `test_keynames.c` | key name / icon / shift-pair / modifier-order lookups |
 | `test_runtime_lock.c` | cross-process-style lock exclusion and handoff |
 | `test_preview_session.c` | overlay-state discovery and semantic preview-config comparison |
@@ -42,6 +42,7 @@ So the whole suite runs headless in CI.
 TUI rendering (ncurses) and the GTK event loop can't be exercised in a
 headless unit test. So the testable logic in `src/tui.c` is split into pure
 functions (`tui_field_value`, `tui_adjust_field`, `tui_reset_field`,
+`tui_field_input_valid`, `tui_field_apply_input`,
 `tui_nearest_color_index`, `tui_current_choice_index`) that operate on a
 `TuiField`/`SeekeyConfig` with no I/O. The ncurses code path is wrapped in
 `#ifdef SEEKEY_TEST`. The same pattern is used in `config.c`,
@@ -61,6 +62,6 @@ binary directly.
 
 | Target | Purpose |
 |---|---|
-| `make check` | run unit tests, shell syntax, translation checks, and desktop-entry validation when available |
-| `make format` | `clang-format` `src/` and `tests/` (if installed) |
+| `make check` | build the complete binary, then run unit tests, shell syntax, translation checks, and desktop-entry validation when available |
+| `make format` | format `src/` and `tests/` with the repository's pinned `.clang-format`; fails when clang-format is unavailable |
 | `make clean` | remove `seekey`, objects, `build/test_runner`, `locale/` |

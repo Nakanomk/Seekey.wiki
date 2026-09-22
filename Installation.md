@@ -13,8 +13,8 @@ input permissions so seekey can read `/dev/input/event*`.
 ./install.sh --system       # system install -> /usr/local/bin (uses sudo)
 ```
 
-After a user install, log out and back in if it added you to the `input`
-group (it will tell you).
+The default active-session ACL takes effect immediately. Only the explicit
+`--input-group` fallback requires logging out and back in.
 
 ## Options
 
@@ -22,9 +22,10 @@ group (it will tell you).
 |---|---|
 | `--user` | Install to `$HOME/.local` (default) |
 | `--system` | Install to `/usr/local` (uses sudo) |
-| `--no-input` | Skip the udev rule + `input` group setup |
+| `--no-input` | Skip input-device access setup |
+| `--input-group` | Also grant persistent access through the `input` group |
 | `--no-deps` | Don't try to install build dependencies |
-| `--force` | Overwrite an existing udev rule |
+| `--force` | Overwrite an existing Seekey udev rule |
 | `--dry-run` | Print what would happen, make no changes |
 | `--uninstall` | Reverse a previous install |
 | `-h`, `--help` | Show help |
@@ -42,10 +43,13 @@ group (it will tell you).
    translations under the selected prefix. User builds are compiled with
    `$HOME/.local/share/locale`; system builds use `/usr/local/share/locale`.
 5. **Sets up input access** (unless `--no-input`):
-   - Writes `/etc/udev/rules.d/99-seekey.rules` so the `input` group can read
-     `/dev/input/event*` (mode `0660`).
-   - Creates the `input` group if missing and adds your user to it.
-   - Reloads udev rules.
+   - Installs `/etc/udev/rules.d/70-seekey-input.rules`.
+   - Uses the `uaccess` tag so logind grants the active local session an ACL
+     for `/dev/input/event*`.
+   - Keeps group `input` and mode `0660` in the rule as a compatibility
+     fallback, but only adds your user to that persistent group when
+     `--input-group` is explicitly requested.
+   - Migrates the legacy `99-seekey.rules` and reloads the input-device rules.
 6. **Prints compositor hints** — detects your desktop, warns when GNOME / KDE
    requires fallback mode, and reports when a layer-shell compositor was
    detected but this build lacks `gtk4-layer-shell`.
@@ -63,34 +67,37 @@ library.
 ./install.sh --uninstall
 ```
 
-Removes the binary and data files. The udev rule is left in place (it's
-harmless and shared with other input tools) — remove it manually if you want:
-
-```sh
-sudo rm /etc/udev/rules.d/99-seekey.rules
-```
-
-Your config and `input` group membership are left untouched.
+Removes the binary, data files, and Seekey-marked udev rules. Your config and
+any pre-existing `input` group membership are left untouched; group membership
+may also be used by other input tools and is therefore never removed
+automatically.
 
 ## Input permissions
 
-Seekey reads the kernel input devices directly, so it needs read access to
-the `/dev/input/event*` nodes (normally root-only). The installer fixes this
-by:
+Seekey reads kernel input devices directly, so it needs read access to
+`/dev/input/event*`. By default the installer applies a seat-aware
+`TAG+="uaccess"` rule. On logind-based desktops this grants access only to the
+active local login session and does not require persistent group membership.
 
-- giving the `input` group access (mode `0660`), and
-- adding your user to that group.
-
-If you skipped that (`--no-input`) or built manually, you have two options:
+If the installer reports that the session ACL is unavailable, use the explicit
+compatibility fallback:
 
 ```sh
-# Option A: do it the same way the installer does
-sudo groupadd input                       # if the group doesn't exist
-sudo usermod -aG input "$USER"            # then log out and back in
-# and add the udev rule from install.sh::install_udev_rule
-
-# Option B: quick and dirty (less secure)
-sudo chmod 644 /dev/input/event*
+./install.sh --input-group
+# Log out and back in only when the installer adds the group membership.
 ```
 
-Option A is strongly preferred. See [[Troubleshooting]] for more.
+For a manual build, install the same rule and reload udev:
+
+```sh
+sudo install -Dm644 data/70-seekey-input.rules \
+  /etc/udev/rules.d/70-seekey-input.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=input
+```
+
+The `input` group is broader: every process running as a member can read all
+keyboard and mouse events, including outside the active graphical session.
+Use it only on systems where the session ACL is unavailable. Do not use
+`chmod 644 /dev/input/event*`; it exposes events to every local user and is
+reset when devices are recreated. See [[Troubleshooting]] for diagnostics.

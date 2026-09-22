@@ -2,8 +2,30 @@
 
 **Language:** **English** · [简体中文](GUI-Editor.zh-CN)
 
-`seekey --config-gui` opens Seekey's built-in searchable configuration menu.
-It is implemented inside Seekey; fuzzel is not a runtime dependency.
+`seekey --config-gui` opens the settings menu. The menu runs as a **real
+fuzzel session** when [fuzzel](https://codeberg.org/dnkl/fuzzel) is
+installed; fuzzel is a proper runtime dependency here, not something
+Seekey re-implements. When fuzzel is missing, too old, or its
+configuration cannot be parsed, Seekey falls back to a built-in GTK menu
+with the same pages and actions.
+
+## Requirements
+
+- **fuzzel ≥ 1.11** for the native menu. Seekey uses `fuzzel --dmenu` for
+  every list page and `--search` / `--prompt-only` for value input pages;
+  both input flags arrived in fuzzel 1.11.
+- Before the first page opens, Seekey probes `fuzzel --check-config` with
+  those baseline flags. The probe validates the flags *and* your
+  `fuzzel.ini`; if it fails, the built-in menu is used instead and a note is
+  printed.
+- On fuzzel 1.14 and newer, a second capability probe enables
+  `--only-match` on list pages. Free-typed text then filters the current page
+  but cannot be mistaken for an action. Older supported versions retain the
+  previous re-prompt behavior.
+- Fuzzel 1.15's upstream IME support applies automatically to value input
+  pages. Seekey's interaction flags do not override theming, fonts, anchor,
+  or padding, so those still come from your `fuzzel.ini` — including colors
+  written there by Matugen.
 
 ## Live overlay preview
 
@@ -19,37 +41,36 @@ The sample reads a private temporary ini file, does not open evdev, does not
 save edits, and does not alter the remembered monitor. Closing the menu stops
 it and removes the temporary file. Only one editor preview can exist per user.
 
-## Appearance
+## Pages
 
-The menu follows fuzzel's prompt, counter, selection, fixed-row layout, and
-spacing. Seekey uses Fuzzel's normal lookup order: the user
-`fuzzel/fuzzel.ini` first, then `$XDG_CONFIG_DIRS`. It reads these keys:
+The menu is a tree of short-lived fuzzel pages. Each list page shows the
+current values; type to filter and press `Enter` to open or apply, `Esc` to
+go back. Input pages are a bare fuzzel input box pre-filled with the current
+value: `Enter` applies, an empty input keeps the current value, and an
+invalid value (out-of-range number, unparsable color) is re-asked with the
+rejected text still in the box.
 
-- `font`, `lines`, `width`, `horizontal-pad`, `vertical-pad`, `inner-pad`
-- `[border] width`, `radius`, `selection-radius`
-- the standard `[colors]` entries
-
-Fuzzel `include=` directives using absolute or `~/` paths are loaded
-recursively. Parent-file values override included values; cycles and nesting
-beyond 16 levels are ignored.
-
-Missing or malformed fuzzel configuration is ignored and built-in fuzzel
-defaults are used. Unsafe dimensions are bounded, so an accidental huge value
-cannot create an unmanageably large window. Matugen-generated colors work when
-they have already been written into `fuzzel.ini`.
+- **Root** — start/stop the key overlay, use the Matugen palette, the four
+  settings groups (General, Layout, Appearance, Placeholder), the desktop
+  launcher preference, save/reload, and quit. The prompt shows `*` while
+  there are unsaved changes.
+- **Groups** — one row per setting in `name          value` form.
+- **Bools / choices** — pick one value; the current one is marked `*`.
+  Choosing a theme also applies its color preset immediately.
+- **Numbers, text, colors** — input pages as described above. The valid
+  range is shown in the prompt for numeric settings.
 
 ## Controls
 
-- Type to filter the current list.
-- `Up` / `Down` or `Ctrl+P` / `Ctrl+N` changes the selection.
-- `Enter` opens or applies the selected item.
-- `Esc` goes back; at the root it closes the menu.
-- When the overlay is stopped, **Start key overlay** saves pending changes and
-  launches Seekey. While it is running, this action changes to **Stop key
-  overlay** and closes the active overlay without terminating it manually.
-- **Use Matugen colors** applies the wallpaper palette when Seekey can load a
-  valid `colors.json`; otherwise the row shows the missing-file status and is
-  disabled.
+- `Enter` opens or applies the selected item; `Esc` goes back, and at the
+  root it asks to quit.
+- When the overlay is stopped, **Start key overlay** saves pending changes
+  and launches Seekey. While it is running, this action changes to **Stop
+  key overlay** and closes the active overlay without terminating it
+  manually.
+- **Use Matugen colors** applies the wallpaper palette when Seekey can load
+  a valid `colors.json`; the row is hidden while the file is missing.
+- Quitting with unsaved changes asks whether to save or discard them.
 
 When no config file was selected, **Save configuration** writes
 `<cwd>/seekey.ini`, matching plain Seekey and the TUI. Desktop launches pass
@@ -58,9 +79,19 @@ When no config file was selected, **Save configuration** writes
 When the editor was opened with `--matugen <path>`, the same path is used by
 the live preview and by **Start key overlay**.
 
-The font picker starts with **System default**, then lists installed Pango font
-families. `font-family=inherit` preserves the desktop GTK font; other values
-control the key bubbles; the menu itself continues to follow the fuzzel font.
+The `font-family` setting is a plain input page in the fuzzel menu
+(`inherit` keeps the desktop default). The built-in GTK fallback offers the
+same field plus a searchable list of installed Pango font families.
+
+## Built-in fallback menu
+
+Without a usable fuzzel, `seekey --config-gui` opens a compact GTK menu
+with the same pages, search-as-you-type, live preview, and start/stop
+actions. It always uses Seekey's built-in theme; it does not read
+`fuzzel.ini`. On niri, Hyprland, Sway, river, Wayfire, and labwc it uses
+`wlr-layer-shell` and requests exclusive keyboard input while open; on
+GNOME, KDE Plasma, or systems without gtk4-layer-shell it falls back to a
+centered, undecorated regular GTK window.
 
 ## Desktop entry
 
@@ -78,10 +109,3 @@ of that preference.
 
 The desktop entry also exposes explicit **Open settings** and **Start key
 overlay** actions.
-
-## Desktop compatibility
-
-On niri, Hyprland, Sway, river, Wayfire, and labwc, the menu uses
-`wlr-layer-shell` and requests exclusive keyboard input while open. On GNOME,
-KDE Plasma, or systems without gtk4-layer-shell, it falls back to a centered,
-undecorated regular GTK window.

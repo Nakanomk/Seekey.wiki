@@ -6,27 +6,33 @@
 
 ## 第一次运行没有气泡
 
-**原因：** seekey 读不了 `/dev/input/event*`。这些节点默认只有 root 能读。
+**原因：** seekey 无法读取 `/dev/input/event*`；普通进程通常不能访问这些节点。
 
-**修复（推荐）：** 跑安装脚本，它会配好 udev 规则和 `input` 组：
+**修复（推荐）：** 运行安装脚本。它会通过 udev 为当前本地登录会话授予 ACL，
+不需要持久的组成员资格：
 
 ```sh
 ./install.sh
 ```
 
-然后**注销再登录**一次让新组成员资格生效（脚本会提示）。
-
-**手动修复：** 照安装脚本做的来：
+ACL 通常立即生效。如果安装器提示系统不支持 `uaccess`，再使用权限更宽的兼容
+回退，然后注销并重新登录：
 
 ```sh
-sudo groupadd input                       # 如果组不存在
-sudo usermod -aG input "$USER"            # 然后注销再登录
-# udev 规则，让 input 组能读 event 设备：
-echo 'KERNEL=="event*", SUBSYSTEM=="input", GROUP="input", MODE="0660"' \
-  | sudo tee /etc/udev/rules.d/99-seekey.rules
-sudo udevadm control --reload-rules
-sudo udevadm trigger
+./install.sh --input-group
 ```
+
+**手动修复：** 安装仓库中的规则并重新加载输入设备：
+
+```sh
+sudo install -Dm644 data/70-seekey-input.rules \
+  /etc/udev/rules.d/70-seekey-input.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=input
+```
+
+规则为不使用 logind 的系统保留了 `input` 组与 `0660` 模式，但加入该组应当是
+显式回退：任何组成员都能读取全部键盘和鼠标事件。
 
 **快速检查**（seekey 到底有没有收到输入？）：
 
@@ -40,8 +46,8 @@ sudo udevadm trigger
 
 Seekey 会监视 `/dev/input`，自动移除断开的设备并打开替换后的事件节点；五秒一次
 的兜底扫描用于补上漏掉的文件系统通知。运行 `./seekey --debug-input` 可以确认新设备
-是否已被发现。如果它反复因为 `Permission denied` 被跳过，请重新加载 udev 规则并
-注销登录一次，让 `input` 组权限生效。
+是否已被发现。如果它反复因为 `Permission denied` 被跳过，请重新加载 udev
+规则；使用 `--input-group` 回退时，还要在组成员资格变化后注销并重新登录。
 
 即使启动时没有任何可读键盘，Seekey 也会保留占位气泡并继续监视、扫描
 `/dev/input`。修好权限或接入键盘即可恢复，不需要重启浮层。
