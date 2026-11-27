@@ -35,7 +35,7 @@ The default active-session ACL takes effect immediately. Only the explicit
 1. **Detects your package manager** — pacman / dnf / apt / zypper / apk /
    xbps-install. For an unknown manager it prints the dependency list and
    asks you to install manually.
-2. **Installs build deps** — gtk4, libevdev, ncursesw, json-glib, gettext,
+2. **Installs build deps** — gtk4, libevdev, libinput, ncursesw, json-glib, gettext,
    pkg-config, gcc, make (plus `gtk4-layer-shell` optionally; see
    [[Build from Source]]).
 3. **Builds** with `make`.

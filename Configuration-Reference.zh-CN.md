@@ -23,7 +23,7 @@
 | `theme` | string | 预设名 | `default` | 内置主题（见 [[Themes-and-Icons.zh-CN]]）|
 | `merge-repeats` | bool | — | `true` | 重复相同气泡堆成 "x3" |
 | `merge-modifiers` | bool | — | `true` | 有更多按键到来时扩展修饰键气泡 |
-| `show-mouse` | bool | — | `false` | 把鼠标点击和滚动显示成气泡 |
+| `show-mouse` | bool | — | `false` | 将鼠标点击、滚轮以及触控板按压、轻点和滚动显示成气泡；不显示指针移动 |
 
 \* 代码默认值是 `0`；`seekey.ini.example` 建议 `96` 这个合理值。按需设置，避开你的 dock / 任务栏。
 
@@ -97,6 +97,14 @@ Right=➡
 ```
 
 最多支持 64 个图标覆盖（`SEEKEY_MAX_ICON_OVERRIDES`）。
+
+默认点击图标是鼠标轮廓；按下哪个键，就高亮**左键、右键或滚轮**。滚动时，
+轮廓内的箭头指示方向。图形在键盘气泡的行高内绘制，不依赖图标字体。
+若想换成文字，可在 `[icons]` 中设置 `LMB`、`RMB`、`MMB` 或
+`Scroll↑` / `Scroll↓` / `Scroll←` / `Scroll→`。
+
+触控板点击和滚动复用这些图标。Seekey 在独立的 libinput 上下文中识别轻点，
+不会读取或修改桌面的轻点映射和自然滚动设置。
 
 ## 主题预设
 

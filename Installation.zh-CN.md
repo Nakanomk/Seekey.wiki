@@ -30,7 +30,7 @@
 ## 它一步步做了什么
 
 1. **识别包管理器** —— pacman / dnf / apt / zypper / apk / xbps-install。识别不到的话会打印依赖清单让你手动装。
-2. **装编译依赖** —— gtk4、libevdev、ncursesw、json-glib、gettext、pkg-config、gcc、make（外加可选的 `gtk4-layer-shell`，见 [[Build-from-Source.zh-CN]]）。
+2. **装编译依赖** —— gtk4、libevdev、libinput、ncursesw、json-glib、gettext、pkg-config、gcc、make（外加可选的 `gtk4-layer-shell`，见 [[Build-from-Source.zh-CN]]）。
 3. **编译** `make`。
 4. **安装** 二进制、示例配置、desktop 文件和编译后的翻译到所选前缀。用户安装会把 locale 路径编译为 `$HOME/.local/share/locale`，系统安装则使用 `/usr/local/share/locale`。
 5. **配置输入权限**（除非加了 `--no-input`）：

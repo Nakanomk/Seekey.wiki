@@ -93,6 +93,11 @@ seekey works on any compositor: it never touches the Wayland keyboard protocol.
 Before opening devices it takes a user-scoped `flock(2)` runtime lock, so only
 one Seekey process can capture input at a time.
 
+When mouse bubbles are enabled, touchpads are registered in a shared libinput
+path context instead of the raw mouse reader. The same poll thread handles its
+fd; only button presses and finger scroll deltas become bubbles. Raw contacts,
+pointer motion, button releases and the duplicate legacy axis events are ignored.
+
 ### `src/keynames.c` — key labels
 Static tables mapping evdev key codes (`KEY_*` from
 `linux/input-event-codes.h`) to human labels (`Backspace`, `Enter`, `Up`,

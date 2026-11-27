@@ -26,7 +26,7 @@ Comments: lines starting with `#` or `;` are ignored. Booleans are
 | `theme` | string | preset name | `default` | Built-in theme (see [[Themes and Icons]]) |
 | `merge-repeats` | bool | — | `true` | Stack repeated identical bubbles as "x3" |
 | `merge-modifiers` | bool | — | `true` | Extend a modifier-only bubble when more keys arrive |
-| `show-mouse` | bool | — | `false` | Show mouse clicks and scroll as bubbles |
+| `show-mouse` | bool | — | `false` | Show mouse clicks/wheel and touchpad clicks, taps and scrolling as bubbles; pointer motion is ignored |
 
 \* The code default is `0`; `seekey.ini.example` suggests `96` as a sensible
 value. Set it to whatever clears your dock / taskbar.
@@ -105,6 +105,16 @@ Right=➡
 ```
 
 Up to 64 icon overrides are supported (`SEEKEY_MAX_ICON_OVERRIDES`).
+
+By default, a click draws a mouse with the **left button, right button or
+wheel** highlighted. Scrolling draws a directional arrow inside the mouse.
+These graphics fit the keyboard bubble's line height without using an icon
+font. To use text instead, set `LMB`, `RMB`, `MMB` or
+`Scroll↑` / `Scroll↓` / `Scroll←` / `Scroll→` in `[icons]`.
+
+Touchpad clicks and scrolling use the same icons. Seekey recognizes taps in
+its own libinput context; it does not read or change the desktop's tap
+mappings or natural-scrolling settings.
 
 ## Theme presets
 

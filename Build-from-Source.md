@@ -8,12 +8,12 @@ Prefer to build manually instead of using `install.sh`? Here's how.
 
 | Distro | Command |
 |---|---|
-| Arch | `sudo pacman -S gtk4 libevdev json-glib ncurses gettext pkgconf gcc make` |
-| Fedora | `sudo dnf install gtk4-devel libevdev-devel json-glib-devel ncurses-devel gettext pkgconf-pkg-config gcc make` |
-| Debian / Ubuntu | `sudo apt install libgtk-4-dev libevdev-dev libjson-glib-dev libncursesw5-dev gettext pkg-config build-essential` |
-| openSUSE | `sudo zypper install gtk4-devel libevdev-devel ncurses-devel json-glib-devel gettext-tools pkg-config gcc make` |
-| Alpine | `sudo apk add gtk4-dev libevdev-dev ncurses-dev json-glib-dev gettext pkgconf gcc make musl-dev` |
-| Void | `sudo xbps-install gtk4-devel libevdev-devel ncurses-devel json-glib-devel gettext pkg-config gcc make` |
+| Arch | `sudo pacman -S gtk4 libevdev libinput json-glib ncurses gettext pkgconf gcc make` |
+| Fedora | `sudo dnf install gtk4-devel libevdev-devel libinput-devel json-glib-devel ncurses-devel gettext pkgconf-pkg-config gcc make` |
+| Debian / Ubuntu | `sudo apt install libgtk-4-dev libevdev-dev libinput-dev libjson-glib-dev libncursesw5-dev gettext pkg-config build-essential` |
+| openSUSE | `sudo zypper install gtk4-devel libevdev-devel libinput-devel ncurses-devel json-glib-devel gettext-tools pkg-config gcc make` |
+| Alpine | `sudo apk add gtk4-dev libevdev-dev libinput-dev ncurses-dev json-glib-dev gettext pkgconf gcc make musl-dev` |
+| Void | `sudo xbps-install gtk4-devel libevdev-devel libinput-devel ncurses-devel json-glib-devel gettext pkg-config gcc make` |
 
 ### Optional: `gtk4-layer-shell`
 
