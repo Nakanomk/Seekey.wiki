@@ -3,12 +3,12 @@
 **Language:** **English** · [简体中文](Window-Position.zh-CN)
 
 How seekey decides where to appear, how it remembers your monitor, how
-click-through works, and how to pin the window on GNOME / KDE.
+click-through works, and the limits of desktop-controlled window placement.
 
 ## Layer-shell: fixed by config
 
-On layer-shell compositors (niri / Hyprland / Sway / river / Wayfire / labwc),
-position is fully determined by three config keys:
+On layer-shell compositors (including niri / Hyprland / Sway / KDE Plasma on
+Wayland), with `gtk4-layer-shell` available, position is determined by three keys:
 
 - `style.align` — `left` / `center` / `right` chooses the horizontal edge
 - `general.margin` — bottom margin in pixels
@@ -25,6 +25,11 @@ margin-horizontal=0
 These give a reproducible position on a given monitor. On a single-monitor
 setup you get a stable position out of the box. See [[Compositor Compatibility]]
 for which compositors support layer-shell.
+
+Check the startup output before changing these settings. `layer-shell active`
+means edge anchoring is available; `using fallback window` means the desktop
+controls placement instead. `--layer-shell required` refuses normal overlay
+startup if layer-shell is unavailable, rather than silently falling back.
 
 ## Multi-monitor: persisted across sessions
 
@@ -64,49 +69,40 @@ This works the same in layer-shell mode and in fallback mode.
 
 ## Pinning the window on GNOME / KDE (fallback mode)
 
-Seekey sets a stable app id of `dev.seekey` so window rules can target it by
-name. (On KDE/KWin the class is rendered as `dev_seekey`.)
+Use this section only when the startup log reports fallback mode. Seekey uses
+the Wayland app id `dev.seekey`; match the app id/window class actually reported
+by your compositor instead of assuming an X11 class name.
 
 ### KDE Plasma (KWin)
 
-Create `~/.config/kwinrulesrc`:
+KDE Plasma on Wayland supports layer-shell. Prefer `layer-shell=auto` with
+`gtk4-layer-shell` installed; normal positioning then uses the settings above.
 
-```ini
-[General]
-count=1
-rules=1
+If you deliberately use fallback mode, open **System Settings → Window
+Management → Window Rules** and add a rule for Seekey:
 
-[1]
-Description=seekey
-above=true
-position=1920,1040
-positionrule=Force
-wmclass=dev_seekey dev_seekey
-wmclasscomplete=true
-```
+1. Match Seekey's application id/window class.
+2. Add a **Position** rule with the desired coordinates. **Apply Initially**
+   sets the initial position; **Force** keeps it fixed.
+3. Add **Keep Above** or a screen rule if needed.
 
-Reload KWin's rules:
-
-```sh
-qdbus org.kde.KWin /KWin reconfigure
-```
-
-(or log out and back in). Find your target monitor's resolution with
-`kscreen-doctor -o` and set `position` so the window lands where you want.
+Use the [KWin rule editor](https://docs.kde.org/stable_kf6/en/kwin/kcontrol/windowspecific/index.html)
+rather than replacing `~/.config/kwinrulesrc`, which could discard existing rules.
 
 ### GNOME (Mutter)
 
-GNOME has no first-class per-app window-rule editor in the shell UI. Two
-practical paths:
+Stock GNOME on Wayland does not support layer-shell. Seekey's fallback window
+cannot request an absolute screen position; changing `align` or margins does
+not bypass that limitation.
 
-1. **Extension — "Auto Move Windows"** (recommended). Install from
-   <https://extensions.gnome.org>, add a rule with app id `dev.seekey`, pick
-   the position + monitor, done.
-2. **`dconf` direct edit** (advanced, limited):
-   ```sh
-   dconf write /org/gnome/mutter/wayland/x-window-rules \
-     "['seekey:app-id:dev.seekey']"
-   ```
+[Auto Move Windows](https://extensions.gnome.org/extension/16/auto-move-windows/)
+assigns applications to **workspaces**, not screen coordinates. It is not a
+solution for pinning the overlay to the bottom of a monitor.
+
+Exact placement requires a GNOME Shell extension or another desktop-level tool
+that explicitly supports window geometry and is compatible with your Shell
+version. Without one, Seekey does not provide fixed-coordinate positioning on
+GNOME. There is no supported Seekey `dconf` placement recipe.
 
 ### Sway / Hyprland (forcing fallback on a layer-shell compositor)
 

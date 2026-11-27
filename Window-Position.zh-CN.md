@@ -2,11 +2,11 @@
 
 **语言：** [English](Window-Position) · **简体中文**
 
-seekey 怎么决定出现在哪、怎么记住你的显示器、点击穿透怎么实现，以及在 GNOME / KDE 上怎么固定窗口。
+seekey 怎么决定出现在哪、怎么记住你的显示器、点击穿透怎么实现，以及由桌面管理窗口位置时的限制。
 
 ## layer-shell：由配置固定
 
-在 layer-shell 合成器上（niri / Hyprland / Sway / river / Wayfire / labwc），位置完全由三个配置键决定：
+在支持 layer-shell 的合成器上（包括 niri / Hyprland / Sway / Wayland 下的 KDE Plasma），安装 `gtk4-layer-shell` 后，位置由三个配置键决定：
 
 - `style.align` —— `left` / `center` / `right` 选水平贴边
 - `general.margin` —— 底边距（像素）
@@ -21,6 +21,10 @@ margin-horizontal=0
 ```
 
 它们在给定显示器上给出可复现的位置。单显示器开箱即稳。哪些合成器支持 layer-shell 见 [[Compositor-Compatibility.zh-CN]]。
+
+先检查启动输出：`layer-shell active` 表示可使用边缘锚定；`using fallback window`
+表示位置改由桌面控制。`--layer-shell required` 会在协议不可用时拒绝正常浮层启动，
+而不是自动降级成普通窗口。
 
 ## 多显示器：跨会话记忆
 
@@ -50,44 +54,34 @@ layer-shell 模式和降级模式都一样。
 
 ## 在 GNOME / KDE 上固定窗口（降级模式）
 
-seekey 设了稳定的 app id `dev.seekey`，窗口规则可以按名匹配。（KDE/KWin 上 class 显示为 `dev_seekey`。）
+仅在启动日志报告降级模式时使用本节。Seekey 的 Wayland app id 是 `dev.seekey`；
+窗口规则应匹配合成器实际报告的应用标识 / 窗口类名，不要假定它与 X11 类名相同。
 
 ### KDE Plasma（KWin）
 
-创建 `~/.config/kwinrulesrc`：
+Wayland 下的 KDE Plasma 支持 layer-shell。优先安装 `gtk4-layer-shell` 并使用
+`layer-shell=auto`，然后通过前面的配置定位。
 
-```ini
-[General]
-count=1
-rules=1
+如果确实需要降级模式，打开 **系统设置 → 窗口管理 → 窗口规则**，为 Seekey 新增规则：
 
-[1]
-Description=seekey
-above=true
-position=1920,1040
-positionrule=Force
-wmclass=dev_seekey dev_seekey
-wmclasscomplete=true
-```
+1. 匹配 Seekey 实际的应用标识 / 窗口类名。
+2. 添加目标坐标的**位置**规则；**初始应用**只设置初始位置，**强制**保持固定。
+3. 按需添加**保持在最前**或显示器规则。
 
-重载 KWin 规则：
-
-```sh
-qdbus org.kde.KWin /KWin reconfigure
-```
-
-（或注销再登录）。用 `kscreen-doctor -o` 查目标显示器分辨率，据此设 `position`。
+使用 [KWin 规则编辑器](https://docs.kde.org/stable_kf6/en/kwin/kcontrol/windowspecific/index.html)，
+不要直接覆盖 `~/.config/kwinrulesrc`，以免丢失已有规则。
 
 ### GNOME（Mutter）
 
-GNOME 没有一等公民的逐应用窗口规则编辑器。两条实用路径：
+原生 GNOME Wayland 不支持 layer-shell。Seekey 的降级窗口无法请求绝对屏幕位置；
+修改 `align` 或边距不能绕过这一限制。
 
-1. **扩展——"Auto Move Windows"**（推荐）。从 <https://extensions.gnome.org> 安装，加一条 app id 为 `dev.seekey` 的规则，选位置 + 显示器，完成。
-2. **`dconf` 直接改**（进阶，有限）：
-   ```sh
-   dconf write /org/gnome/mutter/wayland/x-window-rules \
-     "['seekey:app-id:dev.seekey']"
-   ```
+[Auto Move Windows](https://extensions.gnome.org/extension/16/auto-move-windows/)
+用于把应用分配到**工作区**，不是设置屏幕坐标，不能用来把浮层固定在显示器底部。
+
+精确定位需要明确支持窗口几何控制、且兼容当前 GNOME Shell 版本的扩展或桌面级工具。
+没有这样的工具时，Seekey 不提供 GNOME 下的固定坐标定位，也没有受支持的
+Seekey `dconf` 定位方案。
 
 ### Sway / Hyprland（在 layer-shell 合成器上强制降级）
 

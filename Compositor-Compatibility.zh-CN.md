@@ -17,10 +17,13 @@ Seekey 通过 `libevdev`（内核 evdev 接口）读输入，**不走** Wayland 
 | Wayfire | ✓ | — | 全功能。|
 | labwc | ✓ | — | 全功能。|
 | KWinFT（KDE wlroots fork）| ✓ | — | 全功能。|
-| GNOME（mutter）| — | ✓ | 无 layer-shell。固定窗口——见 [[Window-Position.zh-CN]]。|
-| KDE Plasma（KWin）| — | ✓ | 无 layer-shell。用 `kwinrulesrc` 固定——见 [[Window-Position.zh-CN]]。|
+| GNOME（mutter）| — | ✓ | 无原生 layer-shell，也没有内建的逐应用坐标规则；限制见 [[Window-Position.zh-CN]]。|
+| Wayland 下的 KDE Plasma（KWin）| ✓ | — | GTK4 Layer Shell 支持；仅在不可用或明确禁用时降级。|
 | X11 会话 | — | — | 不支持（这是 Wayland 工具）。|
 | macOS / Windows / BSD | — | — | `libevdev` 仅 Linux。|
+
+[GTK4 Layer Shell 上游](https://github.com/wmww/gtk4-layer-shell#supported-desktops)
+明确支持 Wayland 下的 KDE Plasma。实际可用性还取决于库和配置，请检查 Seekey 的启动日志。
 
 ## `layer-shell` 设置
 
@@ -35,21 +38,20 @@ layer-shell=auto       # 可用时用 layer-shell，否则降级（默认）
 
 `required` 适合你希望 seekey 在非 layer-shell 桌面上拒绝运行、而不是飘成浮窗的情况。
 
-## 降级模式（GNOME / KDE / 没装 gtk4-layer-shell）
+## 降级模式（layer-shell 不支持、不可用或被禁用）
 
 layer-shell 不可用时，seekey 跑成一个透明无边框窗口，并向 stderr 打印提示，列出此模式下无效的设置：
 
 ```
 seekey: using fallback window: <reason>
-seekey: NOTE: you are not running under a wlr-layer-shell compositor.
-seekey:       The following settings have NO EFFECT in fallback mode:
-seekey:         - style.align / margin / margin-horizontal (no edge anchoring)
-seekey:         - saved window position (compositor controls placement)
-seekey:       To enable them, use a layer-shell compositor (niri, Hyprland,
-seekey:        Sway, river) or install gtk4-layer-shell on a supported system.
+seekey: NOTE: layer-shell is not active; the compositor controls window placement.
+seekey:       Edge anchoring (style.align / margin / margin-horizontal) and saved monitor selection are unavailable.
+seekey:       Check the reason above and the layer-shell setting. Supported compositors also need gtk4-layer-shell.
+seekey:       See https://github.com/Nakanomk/Seekey/wiki/Window-Position for details.
 ```
 
-降级模式下窗口位置由合成器控制。要固定到角落 / 显示器，用窗口规则——见 [[Window-Position.zh-CN]]。
+降级模式下窗口位置由合成器控制。固定位置需要桌面提供的窗口规则或工具；
+可用方式及 GNOME 的限制见 [[Window-Position.zh-CN]]。
 
 ## 强制降级（用于调试）
 

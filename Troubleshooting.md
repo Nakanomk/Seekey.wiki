@@ -63,22 +63,20 @@ connecting a keyboard is enough; the overlay does not need to be restarted.
 
 ## "using fallback window" notice on startup
 
-On GNOME / KDE (or anywhere `gtk4-layer-shell` is missing), seekey prints:
+When layer-shell is unsupported, the library is unavailable, or it is disabled:
 
 ```
 seekey: using fallback window: <reason>
-seekey: NOTE: you are not running under a wlr-layer-shell compositor.
-seekey:       The following settings have NO EFFECT in fallback mode:
-seekey:         - style.align / margin / margin-horizontal (no edge anchoring)
-seekey:         - saved window position (compositor controls placement)
+seekey: NOTE: layer-shell is not active; the compositor controls window placement.
+seekey:       Edge anchoring (style.align / margin / margin-horizontal) and saved monitor selection are unavailable.
 ```
 
 This is **expected** on non-layer-shell desktops. The overlay still works;
 it's just a floating transparent window instead of an edge-anchored layer.
-To pin it where you want, see [[Window Position#pinning-the-window-on-gnome--kde-fallback-mode]].
+For available positioning methods and desktop-specific limitations, see [[Window Position#pinning-the-window-on-gnome--kde-fallback-mode]].
 
-To **silence** it on a layer-shell compositor where you intentionally want
-fallback, that's normal too — the notice only prints in fallback mode.
+Setting `layer-shell=off` deliberately uses fallback even on a supported
+compositor. The notice explains the mode; it is not a rendering failure.
 
 ## Bubbles appear but in the wrong place / wrong monitor
 
@@ -101,8 +99,21 @@ built manually with a custom link line, make sure gtk4-layer-shell comes
 before gtk4. On distros where the pc file is `gtk4-layer-shell-0.pc`, the
 Makefile probes both names automatically.
 
-If you're on GNOME or KDE, layer-shell simply isn't supported by the
-compositor — use fallback mode (`layer-shell=off`).
+Stock GNOME does not support layer-shell. KDE Plasma on Wayland does support it;
+on KDE, check that `gtk4-layer-shell` is installed and `layer-shell` is not `off`.
+Use `--layer-shell required` to report an initialization failure instead of
+continuing in fallback mode. See [[Compositor Compatibility]].
+
+## Opaque overlay background with GTK themes
+
+Theme or user CSS rules matching `window.background` can paint an opaque
+rectangle behind the overlay. Seekey now removes GTK's generic `background`
+class from its overlay window while retaining its own transparent styling.
+Normal GTK windows keep their theme.
+
+If your installed version predates this fix, rebuild from updated source and
+restart Seekey. The report and suggested fix came from
+[reivigloss9 in Discussion #2](https://github.com/Nakanomk/Seekey/discussions/2).
 
 ## Clicks don't pass through
 

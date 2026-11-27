@@ -54,19 +54,17 @@ Seekey 会监视 `/dev/input`，自动移除断开的设备并打开替换后的
 
 ## 启动时 "using fallback window" 提示
 
-在 GNOME / KDE（或任何没装 `gtk4-layer-shell` 的地方），seekey 会打印：
+当合成器不支持 layer-shell、相关库不可用，或明确禁用了它时，Seekey 会打印：
 
 ```
 seekey: using fallback window: <reason>
-seekey: NOTE: you are not running under a wlr-layer-shell compositor.
-seekey:       The following settings have NO EFFECT in fallback mode:
-seekey:         - style.align / margin / margin-horizontal (no edge anchoring)
-seekey:         - saved window position (compositor controls placement)
+seekey: NOTE: layer-shell is not active; the compositor controls window placement.
+seekey:       Edge anchoring (style.align / margin / margin-horizontal) and saved monitor selection are unavailable.
 ```
 
-在非 layer-shell 桌面上这是**预期行为**。浮层照样能用，只是变成了飘浮透明窗口而不是边缘锚定层。要固定到你想要的位置，见 [[Window-Position.zh-CN#在-gnome--kde-上固定窗口降级模式]]。
+在非 layer-shell 桌面上这是**预期行为**。浮层照样能用，只是变成了飘浮透明窗口而不是边缘锚定层。可用的定位方法及桌面限制见 [[Window-Position.zh-CN#在-gnome--kde-上固定窗口降级模式]]。
 
-在 layer-shell 合成器上你**故意**要降级时想消掉这个提示？那也是正常的——提示只在降级模式打印。
+即使合成器支持该协议，设置 `layer-shell=off` 也会主动降级。提示是在说明当前模式，不代表渲染失败。
 
 ## 有气泡但位置 / 显示器不对
 
@@ -83,7 +81,20 @@ seekey:         - saved window position (compositor controls placement)
 
 通常意味着 gtk4-layer-shell 的静态构造函数跑晚了。Makefile 把 `gtk4-layer-shell` 链接在 **GTK4 之前**来避免这个。如果你手动编译用了自定义链接顺序，确保 gtk4-layer-shell 在 gtk4 之前。pc 文件名为 `gtk4-layer-shell-0.pc` 的发行版，Makefile 会自动探测两个名字。
 
-如果你在 GNOME 或 KDE 上，layer-shell 就是合成器不支持——用降级模式（`layer-shell=off`）。
+原生 GNOME 不支持 layer-shell，但 Wayland 下的 KDE Plasma 支持。在 KDE 上，
+请检查 `gtk4-layer-shell` 是否已安装，以及 `layer-shell` 是否被设为 `off`。
+可用 `--layer-shell required` 让初始化失败明确报错，而不是继续降级运行。
+详见 [[Compositor-Compatibility.zh-CN]]。
+
+## GTK 主题导致浮层背景不透明
+
+匹配 `window.background` 的主题或用户 CSS 可能在浮层后绘制不透明矩形。
+Seekey 现在会从浮层窗口移除 GTK 的通用 `background` 类，保留自身的透明样式。
+普通 GTK 窗口仍沿用主题。
+
+如果安装的版本还不含此修复，请从更新后的源码重新构建并重启 Seekey。
+问题报告和修复建议来自
+[reivigloss9 的 Discussion #2](https://github.com/Nakanomk/Seekey/discussions/2)。
 
 ## 点击不穿透
 

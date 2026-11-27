@@ -21,10 +21,14 @@ a normal window.
 | Wayfire | ✓ | — | Full feature set. |
 | labwc | ✓ | — | Full feature set. |
 | KWinFT (KDE wlroots fork) | ✓ | — | Full feature set. |
-| GNOME (mutter) | — | ✓ | No layer-shell. Pin the window — see [[Window Position]]. |
-| KDE Plasma (KWin) | — | ✓ | No layer-shell. Pin via `kwinrulesrc` — see [[Window Position]]. |
+| GNOME (mutter) | — | ✓ | No native layer-shell or built-in per-app coordinate rules; see [[Window Position]] for limitations. |
+| KDE Plasma (KWin) on Wayland | ✓ | — | Supported by GTK4 Layer Shell; fallback is only needed when unavailable or explicitly disabled. |
 | X11 session | — | — | Not supported (this is a Wayland tool). |
 | macOS / Windows / BSD | — | — | `libevdev` is Linux-only. |
+
+[GTK4 Layer Shell upstream](https://github.com/wmww/gtk4-layer-shell#supported-desktops)
+lists KDE Plasma on Wayland as supported. Runtime availability also depends on
+the installed library and configuration; check Seekey's startup log.
 
 ## `layer-shell` setting
 
@@ -41,23 +45,22 @@ Or on the command line: `--layer-shell auto|required|off`, or
 `required` is useful if you want seekey to refuse to run rather than appear
 as a floating window on a non-layer-shell desktop.
 
-## Fallback mode (GNOME / KDE / no gtk4-layer-shell)
+## Fallback mode (unsupported, unavailable or disabled layer-shell)
 
 When layer-shell isn't available, seekey runs as a transparent, undecorated
 window and prints a notice to stderr listing the settings that have no effect:
 
 ```
 seekey: using fallback window: <reason>
-seekey: NOTE: you are not running under a wlr-layer-shell compositor.
-seekey:       The following settings have NO EFFECT in fallback mode:
-seekey:         - style.align / margin / margin-horizontal (no edge anchoring)
-seekey:         - saved window position (compositor controls placement)
-seekey:       To enable them, use a layer-shell compositor (niri, Hyprland,
-seekey:        Sway, river) or install gtk4-layer-shell on a supported system.
+seekey: NOTE: layer-shell is not active; the compositor controls window placement.
+seekey:       Edge anchoring (style.align / margin / margin-horizontal) and saved monitor selection are unavailable.
+seekey:       Check the reason above and the layer-shell setting. Supported compositors also need gtk4-layer-shell.
+seekey:       See https://github.com/Nakanomk/Seekey/wiki/Window-Position for details.
 ```
 
-In fallback mode the compositor controls where the window goes. To pin it to
-a corner / monitor, use window rules — see [[Window Position]].
+In fallback mode the compositor controls where the window goes. Fixed placement
+requires window rules or tools provided by that desktop; see [[Window Position]]
+for supported approaches and GNOME limitations.
 
 ## Forcing fallback (for debugging)
 
