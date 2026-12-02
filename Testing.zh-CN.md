@@ -4,49 +4,40 @@
 
 ## 跑测试
 
+从仓库根目录运行。除了[构建依赖](Build-from-Source.zh-CN)，还需要 `dbus-daemon`、`dbus-run-session`、`xvfb-run`/Xvfb 和 `xauth`。GTK 测试确实会映射窗口，应使用私有显示服务器和会话总线；为避免误用继承的 Wayland 显示，下面显式选用 X11 后端：
+
 ```sh
-make check
+GDK_BACKEND=x11 xvfb-run -a dbus-run-session -- make check
 ```
 
-会先编译完整的 `seekey` 二进制，再编译并运行 `build/test_runner`。测试二进制
-刻意使用与主构建不同的标志：
-- `-DSEEKEY_TEST` —— 把 `src/tui.c` 里的 ncurses 渲染代码关掉，这样无需终端就能测纯辅助函数。
-- `-DG_DISABLE_ASSERT` —— 关掉生产路径里 `g_assert` 的副作用。
-- 只链接 **glib / gobject / gio / json-glib / gtk4** + 内置 Unity 框架——不要 ncurses、不要 libevdev、不要 layer-shell、不需要显示器。
+[Makefile](https://github.com/Nakanomk/Seekey/blob/main/Makefile) 会构建 Seekey 和三个测试程序，都不需要读取真实键鼠的权限。
 
-所以整套测试能在 CI 里无头运行。
-
-## 覆盖了什么
-
-126 个单元测试，使用内置 [Unity](https://www.throwtheswitch.org/unity) 框架（MIT；在 `tests/vendor/unity/`）。
-
-| 文件 | 覆盖 |
+| 程序 | 测什么 |
 |---|---|
-| `test_config.c` | 默认值、查找顺序、严格校验、非普通文件路径拒绝、迁移与信息保留、主题、Matugen 解析和回退 |
-| `test_tui.c` | 字段值格式化、调整/重置、编辑器输入校验与防截断、主题选项、bool `string_target` 回归、字段分组完整性 |
-| `test_keynames.c` | 按键名 / 图标 / shift 配对 / 修饰键顺序查找 |
-| `test_runtime_lock.c` | 跨进程锁的互斥和释放后接管 |
-| `test_preview_session.c` | 浮层状态探测和预览配置语义比较 |
-| `test_style.c` | 生成 CSS 的字体转义和气泡最小宽度 |
-| `test_window_state.c` | 路径解析、保存/加载往返、坏文件与非普通文件容忍、清除 |
-| `test_main.c` | 测试运行器入口；注册所有套件 |
-| `test_helpers.c` / `.h` | 共享测试辅助 |
+| `build/test_runner` | Unity 套件覆盖配置与 Matugen、TUI 字段、标签和图标、样式、猫的按键状态、显示器记忆、锁与预览。输入用例使用 libevdev，但不读取真实设备；seat 和 login1 用例借助私有总线及测试 login1 服务验证授权与撤权。测试构建也链接 libudev 和 libinput。 |
+| [`build/test_input_overlay`](https://github.com/Nakanomk/Seekey/blob/main/tests/test_input_overlay.c) | 用合成设备事件驱动 poll 工作线程，走实际 GTK 渲染路径而不启动真实采集。检查可见气泡、滚动计数、合并与过期、Fn 动作、隐私模式、猫的按键高亮，以及撤权后清空队列与显示。显示服务器由 Xvfb 提供；这不是实际 Wayland 合成器测试。 |
+| [`build/test_privacy_settings`](https://github.com/Nakanomk/Seekey/blob/main/tests/test_privacy_settings.c) | 使用临时 HOME/XDG 和私有 `GTestDBus` 的 GLib 测试。测试进程分别模拟确认、忽略或不支持隐私动作的浮层。验证写盘与实时确认互不等价，并通过真正的 `--print-config` 路径检查启动参数；还覆盖启动和停止行为。本程序不需要显示服务器或输入设备。 |
 
-## 为什么用纯辅助函数？
-
-TUI 渲染（ncurses）和 GTK 事件循环无法在无头单测里跑。所以 `src/tui.c` 里可测的逻辑被拆成纯函数（`tui_field_value`、`tui_adjust_field`、`tui_reset_field`、`tui_field_input_valid`、`tui_field_apply_input`、`tui_nearest_color_index`、`tui_current_choice_index`），它们操作 `TuiField`/`SeekeyConfig` 不做 I/O。ncurses 代码路径用 `#ifdef SEEKEY_TEST` 包裹。`config.c`、`keynames.c`、`window_state.c` 也是同样模式，所以它们能直接编译进测试二进制。
+`make check` 还检查 `install.sh` 语法与中文 gettext 目录，有 `desktop-file-validate` 时也校验桌面入口。[CI](https://github.com/Nakanomk/Seekey/blob/main/.github/workflows/ci.yml) 先强制重新构建 `all`，再用 `xvfb-run -a dbus-run-session --` 运行 `make -B check`，最后用 `scan-build --status-bugs make -B seekey` 做静态分析。它不会安装补丁版合成器。
 
 ## 加一个测试
 
-1. 在相关 `tests/test_<area>.c` 里加一个 `TEST(<group>, <name>) { ... }` 函数。
-2. 在该文件的 `RUN_<GROUP>_TESTS()`（或等价 `RUN_TEST` 块）里注册它。
-3. 从 `test_main.c` 调用这个组运行器。
-4. `make check`。
+在对应的 `tests/test_*.c` 里定义 `static void test_name(void)`，断言用户或调用方能观察到的结果。在该文件 `run_*_tests(void)` 的 `UnityBegin(...)` 与 `return UnityEnd();` 之间加 `RUN_TEST(test_name);`。可参考[输入测试](https://github.com/Nakanomk/Seekey/blob/main/tests/test_input.c)。如果是**新增套件**，还需把源文件加入 `TEST_SRCS`，并在 [`tests/test_main.c`](https://github.com/Nakanomk/Seekey/blob/main/tests/test_main.c) 声明和调用其入口、累加失败数。独立的隐私测试程序用 `g_test_add_func` 或 `g_test_add_data_func` 注册，不用 Unity。使用合成输入与私有总线，不录制物理按键，也不向宿主查询真实登录状态。
 
-## 其他 Makefile 目标
+## 可选的 niri 测试
 
-| 目标 | 用途 |
-|---|---|
-| `make check` | 编译完整二进制，再运行单元测试、脚本语法、翻译检查，以及可用时校验 desktop 文件 |
-| `make format` | 按仓库固定的 `.clang-format` 格式化 `src/` 和 `tests/`；未安装 clang-format 时失败 |
-| `make clean` | 删除 `seekey`、object 文件、`build/test_runner`、`locale/` |
+以下测试不属于 `make check`。在仓库根目录运行：
+
+```sh
+python3 -B contrib/niri/test_installer.py
+```
+
+安装器测试在临时家目录中验证版本选择、拒绝覆盖外来文件、激活冲突及切回发行版启动路径，不向你的会话安装程序。
+
+像素测试需要已构建的 Seekey、可工作的 `gtk4-layer-shell`，以及本地编译的补丁版 niri。除了传入其绝对路径，还要让 `PATH` 中的 `niri` 指向这个二进制：测试场景会调用 `niri msg`。包装脚本需要 Xvfb、`xauth`、D-Bus 工具、`bubblewrap`、`grim`，以及带 PyGObject/GTK 4、PyCairo 和 Pillow 的 Python。**只使用外层入口**：
+
+```sh
+bash contrib/niri/test-nested.sh /absolute/path/to/patched/niri
+```
+
+脚本创建私有 Xvfb、D-Bus 和 Wayland 会话、一次性背景窗口及没有 `/dev/input` 的设备命名空间。像素用例比较平面与光学胶囊、配色热更新，并检查**截图**遮蔽：受截图保护的背景窗口发生变化时，捕获图像中的玻璃不能泄露其内容。这不表示物理显示器也隐藏该窗口。不要单独运行 Python 像素脚本或调用包装脚本的内部模式。环境配置见 [niri 上的 StackLife 光学材质](StackLife-on-niri.zh-CN)。

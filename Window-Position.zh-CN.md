@@ -8,7 +8,7 @@ seekey 怎么决定出现在哪、怎么记住你的显示器、点击穿透怎�
 
 在支持 layer-shell 的合成器上（包括 niri / Hyprland / Sway / Wayland 下的 KDE Plasma），安装 `gtk4-layer-shell` 后，位置由三个配置键决定：
 
-- `style.align` —— `left` / `center` / `right` 选水平贴边
+- `style.align` —— 靠左、水平居中或靠右
 - `general.margin` —— 底边距（像素）
 - `general.margin-horizontal` —— 左右边距（`align=center` 时忽略）
 
@@ -20,7 +20,7 @@ margin=96
 margin-horizontal=0
 ```
 
-它们在给定显示器上给出可复现的位置。单显示器开箱即稳。哪些合成器支持 layer-shell 见 [[Compositor-Compatibility.zh-CN]]。
+本例使浮层靠右，距底边 96 个逻辑像素；内置底边距为 **0**，不是 96。哪些桌面支持锚定见[合成器兼容性](Compositor-Compatibility.zh-CN)。
 
 先检查启动输出：`layer-shell active` 表示可使用边缘锚定；`using fallback window`
 表示位置改由桌面控制。`--layer-shell required` 会在协议不可用时拒绝正常浮层启动，
@@ -28,19 +28,11 @@ margin-horizontal=0
 
 ## 多显示器：跨会话记忆
 
-多显示器时，seekey 会记住上次在哪台显示器：
+layer-shell 启用时，Seekey 尝试从 `$XDG_STATE_HOME/seekey/window.ini`（通常为 `~/.local/state/seekey/window.ini`）恢复显示器的连接器名，例如 `DP-1`。启动时若找不到该连接器，会给出提示，由合成器选择默认输出，**不保证**选中当前聚焦的显示器。
 
-- 启动时读 `$XDG_STATE_HOME/seekey/window.ini`（回退到 `~/.local/state/seekey/window.ini`），用 `gtk_layer_set_monitor` 钉到那台显示器。
-- 关闭时（以及首次 surface map 之后，这样即使被强杀也会留下状态）写入当前显示器的连接器名（如 `HDMI-A-1`、`DP-1`、`eDP-1`）。
-- 保存的显示器已断开时，seekey 静默回退到当前聚焦的输出，下次保存更新状态。
+真实浮层会在启动和退出时尝试保存；前提是 GTK 能从窗口表面取得有效连接器。这只是尽力保存的状态，不保证在崩溃或输出变动后恢复。合成预览不会写入该状态。
 
-清除保存的显示器：
-
-```sh
-rm ~/.local/state/seekey/window.ini
-```
-
-或在 TUI 编辑器（`--config-tui`）里按 `W`。
+要只忘记连接器，在 [TUI 编辑器](TUI-Editor.zh-CN)中按 `W` 即可，同一状态文件中的桌面启动偏好会保留。它不移动运行中的窗口，也不是“选择显示器”命令。
 
 ## 点击穿透
 
@@ -48,14 +40,13 @@ seekey 纯粹是可视化浮层。窗口在 `GdkSurface` 上设置了**空输入
 
 - 点击气泡下方的 dock / 任务栏 / 窗口控件——不会被拦截。
 - 下方应用鼠标悬停 / 聚焦 / 拖拽不受影响。
-- 键盘输入独立：seekey 通过 `libevdev` 读，永远不抢键盘焦点（layer-shell 键盘模式是 `KEYBOARD_MODE_NONE`）。
+- 采集键盘活动不需要键盘焦点；layer-shell 模式明确不请求键盘交互。
 
 layer-shell 模式和降级模式都一样。
 
 ## 在 GNOME / KDE 上固定窗口（降级模式）
 
-仅在启动日志报告降级模式时使用本节。Seekey 的 Wayland app id 是 `dev.seekey`；
-窗口规则应匹配合成器实际报告的应用标识 / 窗口类名，不要假定它与 X11 类名相同。
+仅在启动日志报告降级模式时使用本节。`align` 仍然可以对齐普通窗口**内部的内容**，但不能将窗口锚定到屏幕边缘，两种边距也不能定位窗口。Wayland app id 是 `dev.seekey`；窗口规则应匹配合成器实际报告的标识。
 
 ### KDE Plasma（KWin）
 
@@ -83,18 +74,6 @@ Wayland 下的 KDE Plasma 支持 layer-shell。优先安装 `gtk4-layer-shell` �
 没有这样的工具时，Seekey 不提供 GNOME 下的固定坐标定位，也没有受支持的
 Seekey `dconf` 定位方案。
 
-### Sway / Hyprland（在 layer-shell 合成器上强制降级）
+### Sway / Hyprland
 
-如果你在 wlroots 合成器上设了 `layer-shell=off`（比如调试），用合成器自己的规则固定降级窗口：
-
-```ini
-# sway config
-for_window [app_id="dev.seekey"] floating enable
-for_window [app_id="dev.seekey"] sticky enable
-```
-
-```ini
-# hyprland.conf
-windowrulev2 = float, class:^(dev\.seekey)$
-windowrulev2 = keep-floating, class:^(dev\.seekey)$
-```
+需要底部锚定时首选 layer-shell。若有意关闭它，浮动、跨工作区固定与设置屏幕坐标是窗口管理器的不同规则；仅设浮动不会定位窗口。按已安装版本查阅 [Sway 命令参考](https://github.com/swaywm/sway/blob/master/sway/sway.5.scd)或 [Hyprland 窗口规则](https://wiki.hypr.land/configuring/core/rules/window-rules/)（在 Wiki 中切换版本）。

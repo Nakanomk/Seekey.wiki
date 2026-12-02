@@ -2,74 +2,56 @@
 
 **Language:** **English** · [简体中文](Compositor-Compatibility.zh-CN)
 
-Seekey reads input via `libevdev` (the kernel evdev interface), **not** the
-Wayland keyboard protocol. So input works on any Linux Wayland session as
-long as you can read `/dev/input/event*` (see [[Installation]]).
+Three questions determine what you see: may Seekey read input, can the
+window be anchored, and can the compositor render the optical material?
+Support for one does not imply the others.
 
-What changes per compositor is the **overlay**: whether seekey can anchor to
-an edge and stay put across workspaces (layer-shell), or has to fall back to
-a normal window.
+**Input:** Seekey uses Linux evdev/libinput devices, not Wayland keyboard
+focus. A readable device alone is not enough: login1 must confirm an active,
+local, unlocked session for the same user, and the device must belong to its
+seat. The desktop must report locking to login1. Loss of authorization closes
+input and clears queued and displayed activity. Neither the compositor patch
+nor `input` group membership bypasses this. See [Installation](Installation)
+and [Configuration](Configuration).
 
-## Compatibility table
+| Desktop/session | Overlay placement | Bubbles |
+|---|---|---|
+| Distribution niri | Layer-shell anchoring when available | Flat; ordinary layer-shell does not implement StackLife |
+| niri with the optional Seekey port | Same anchoring | StackLife when enabled and supported; otherwise flat |
+| Hyprland, Sway, river, Wayfire, labwc or another compositor exposing layer-shell | Layer-shell when available | Flat |
+| KDE Plasma on Wayland (KWin) | Supports layer-shell; no window rule normally needed | Flat |
+| Stock GNOME on Wayland (Mutter) | Ordinary window; no native layer-shell | Flat |
+| X11 | No Wayland layer-shell anchoring | No StackLife |
 
-| Compositor | layer-shell | Fallback | Notes |
-|---|:---:|:---:|---|
-| niri | ✓ | — | Default test target. Works out of the box. |
-| Hyprland | ✓ | — | Full feature set. |
-| Sway | ✓ | — | Full feature set. |
-| river | ✓ | — | Full feature set. |
-| Wayfire | ✓ | — | Full feature set. |
-| labwc | ✓ | — | Full feature set. |
-| KWinFT (KDE wlroots fork) | ✓ | — | Full feature set. |
-| GNOME (mutter) | — | ✓ | No native layer-shell or built-in per-app coordinate rules; see [[Window Position]] for limitations. |
-| KDE Plasma (KWin) on Wayland | ✓ | — | Supported by GTK4 Layer Shell; fallback is only needed when unavailable or explicitly disabled. |
-| X11 session | — | — | Not supported (this is a Wayland tool). |
-| macOS / Windows / BSD | — | — | `libevdev` is Linux-only. |
+Layer positioning requires both a working `gtk4-layer-shell` library and a
+Wayland session advertising the protocol. Consult [GTK4 Layer Shell
+upstream](https://github.com/wmww/gtk4-layer-shell); the current session's
+startup message is more useful than the name of a distro package.
 
-[GTK4 Layer Shell upstream](https://github.com/wmww/gtk4-layer-shell#supported-desktops)
-lists KDE Plasma on Wayland as supported. Runtime availability also depends on
-the installed library and configuration; check Seekey's startup log.
+The [StackLife on niri guide](StackLife-on-niri) covers the separate private
+protocol. High contrast, power saver, disabled optics and fallback windows
+keep the flat renderer; Bongo Cat does not request bubble optics.
 
 ## `layer-shell` setting
 
 ```ini
 [general]
-layer-shell=auto       # use layer-shell if available, else fall back (default)
-# layer-shell=required # use layer-shell and exit if unavailable
-# layer-shell=off      # always use a normal undecorated window
+# Anchor when available; otherwise let the desktop place a normal window.
+layer-shell=auto
 ```
 
 Or on the command line: `--layer-shell auto|required|off`, or
 `--no-layer-shell` (same as `off`).
 
-`required` is useful if you want seekey to refuse to run rather than appear
-as a floating window on a non-layer-shell desktop.
+`required` refuses to start the real overlay without layer-shell instead of
+silently opening an ordinary window. It does **not** require or enable glass.
+`off` deliberately uses an undecorated window even if anchoring is available.
 
-## Fallback mode (unsupported, unavailable or disabled layer-shell)
+## When Seekey reports a fallback window
 
-When layer-shell isn't available, seekey runs as a transparent, undecorated
-window and prints a notice to stderr listing the settings that have no effect:
-
-```
-seekey: using fallback window: <reason>
-seekey: NOTE: layer-shell is not active; the compositor controls window placement.
-seekey:       Edge anchoring (style.align / margin / margin-horizontal) and saved monitor selection are unavailable.
-seekey:       Check the reason above and the layer-shell setting. Supported compositors also need gtk4-layer-shell.
-seekey:       See https://github.com/Nakanomk/Seekey/wiki/Window-Position for details.
-```
-
-In fallback mode the compositor controls where the window goes. Fixed placement
-requires window rules or tools provided by that desktop; see [[Window Position]]
-for supported approaches and GNOME limitations.
-
-## Forcing fallback (for debugging)
-
-Even on a layer-shell compositor you can force the fallback path:
-
-```sh
-./seekey --no-layer-shell
-# or set layer-shell=off in seekey.ini
-```
-
-This is handy for reproducing fallback behaviour or testing the window-rule
-setup on a wlroots compositor.
+`layer-shell active` means the edge anchors are available. `using fallback
+window` gives the reason they are not. In that window, `align` still aligns
+the content **within** the window, but `margin`, `margin-horizontal` and a
+remembered output do not position the window on screen. The compositor
+decides where it goes. For multi-monitor behavior, click-through and
+desktop-specific rules, see [Window Position](Window-Position).

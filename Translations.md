@@ -2,48 +2,29 @@
 
 **Language:** **English** · [简体中文](Translations.zh-CN)
 
-Seekey uses GNU gettext. The Makefile compiles `po/*.po` into
-`locale/<lang>/LC_MESSAGES/seekey.mo`, and `install.sh` installs them under
-`$(PREFIX)/share/locale/<lang>/`.
+English is the source language. [`po/LINGUAS`](https://github.com/Nakanomk/Seekey/blob/main/po/LINGUAS) currently selects only Simplified Chinese (`zh_CN`) for compilation. The [Makefile](https://github.com/Nakanomk/Seekey/blob/main/Makefile) builds listed languages, not every `.po` file in the directory. Untranslated messages fall back to the source text.
 
-## Current languages
+## Extract and translate
 
-| Language | Status | File |
-|---|---|---|
-| English (`en`) | Source language | n/a |
-| 简体中文 (`zh_CN`) | complete | `po/zh_CN.po` |
-
-## Add a new translation
+Mark messages with `_()` (or `N_()` to mark a static initializer for later translation). Put explanatory `TRANSLATORS:` comments next to the marked string and preserve format specifiers such as `%s` in translations. From the checkout, with GNU gettext installed:
 
 ```sh
-# 1. Add the language code to po/LINGUAS
-echo "ja" >> po/LINGUAS
-
-# 2. Extract the source strings (needs xgettext)
-make po/seekey.pot
-
-# 3. Initialize a new .po file (needs msginit)
-msginit -l ja -o po/ja.po -i po/seekey.pot
-
-# 4. Translate po/ja.po with your editor of choice
-
-# 5. Build and test
-make
-LANG=ja ./seekey
+make pot
 ```
 
-## How strings are marked
+`xgettext` scans the Makefile's `SRC` list with both keywords and includes translator comments in `po/seekey.pot`. Add a new translatable application source to `SRC`; editing `po/POTFILES.in` alone does not change extraction.
 
-Source strings use the `_()` macro (and `N_()` for static initializers),
-e.g. `g_print(_("Wrote config to %s\n"), path)`. `make pot` runs `xgettext`
-over `src/*.c` with `--keyword=_ --keyword=N_` and
-`--add-comments=TRANSLATORS:` so translator-facing comments are preserved.
+- **Existing language:** merge the template, then translate new messages and review fuzzy entries in the PO file. `make po/zh_CN.po` runs `msgmerge --update --backup=none --previous` when the POT is newer.
+- **New language:** for example, run `msginit -l ja -i po/seekey.pot -o po/ja.po` **once**, translate the new file, and add `ja` as a separate entry in `po/LINGUAS`. Do not reinitialize an existing PO.
 
-## Notes
+## Compile and try a catalog
 
-- The gettext domain is `seekey`. At runtime Seekey first checks `locale/`
-  beside a development binary, then `$PREFIX/share/locale`, and finally the
-  compile-time `LOCALEDIR` fallback.
-- If no `.mo` is installed for your locale, seekey falls back to the English
-  source strings — it still works.
-- A translated README follows the existing `README.zh-CN.md` template.
+```sh
+make mo
+make seekey
+LC_ALL=zh_CN.UTF-8 LANGUAGE=zh_CN ./seekey --config seekey.ini.example --validate-config
+```
+
+Use a locale installed on your system (`locale -a`), and adjust the language for the catalog you are testing. The example validates an existing file and prints a localized status **before** GTK or input capture starts. It is not necessary to launch the overlay. `make mo` invokes `msgfmt` to write `locale/<lang>/LC_MESSAGES/seekey.mo`; `make all` also builds these catalogs.
+
+The gettext domain is `seekey`. `make install` installs the catalogs under `$(DESTDIR)$(PREFIX)/share/locale/<lang>/LC_MESSAGES/seekey.mo`; `DESTDIR` is only a staging root. The normal user installer uses `~/.local/share/locale` by default. At runtime Seekey looks for a `locale/` directory beside the executable, then `share/locale` under its prefix, then the compiled-in `LOCALEDIR`. If a translation is missing, check which directory was selected as well as the locale and file name.

@@ -2,12 +2,7 @@
 
 **Language:** **English** · [简体中文](GUI-Editor.zh-CN)
 
-`seekey --config-gui` opens the settings menu. The menu runs as a **real
-fuzzel session** when [fuzzel](https://codeberg.org/dnkl/fuzzel) is
-installed; fuzzel is a proper runtime dependency here, not something
-Seekey re-implements. When fuzzel is missing, too old, or its
-configuration cannot be parsed, Seekey falls back to a built-in GTK menu
-with the same pages and actions.
+`seekey --config-gui` opens settings. When available, a **real [fuzzel](https://codeberg.org/dnkl/fuzzel) ≥ 1.11** runs the native menu using its own configuration. Fuzzel is optional: a missing, incompatible or misconfigured executable selects the built-in GTK backend instead.
 
 ## Requirements
 
@@ -41,6 +36,8 @@ The sample reads a private temporary ini file, does not open evdev, does not
 save edits, and does not alter the remembered monitor. Closing the menu stops
 it and removes the temporary file. Only one editor preview can exist per user.
 
+This is a synthetic child, not a live editor for an existing input overlay. General appearance edits require saving and restarting the real overlay. Changes to an already-watched Matugen palette and editor requests for stricter privacy are separate live operations.
+
 ## Pages
 
 The menu is a tree of short-lived fuzzel pages. Each list page shows the
@@ -64,12 +61,9 @@ rejected text still in the box.
 
 - `Enter` opens or applies the selected item; `Esc` goes back, and at the
   root it asks to quit.
-- When the overlay is stopped, **Start key overlay** saves pending changes
-  and launches Seekey. While it is running, this action changes to **Stop
-  key overlay** and closes the active overlay without terminating it
-  manually.
-- **Use Matugen colors** applies the wallpaper palette when Seekey can load
-  a valid `colors.json`; the row is hidden while the file is missing.
+- **Start key overlay** saves any pending edits first, closes the sample and waits for the real overlay to acknowledge its effective privacy. A process launch alone is not confirmation. A menu launch uses the stricter of its privacy mode and the saved file. **Stop key overlay** asks the running overlay to exit; the menu can then show the synthetic sample again.
+- **Use Matugen colors** requires a usable palette: the native fuzzel root hides the item when unavailable; the GTK backend disables it.
+- **Save configuration** reports persistence and live privacy separately. Tightening can succeed even if writing fails; `Saved` alone does not establish live protection. If privacy is unconfirmed, stop the overlay and restart with the intended configuration before relying on it. Relaxing privacy always requires a restart.
 - Quitting with unsaved changes asks whether to save or discard them.
 
 When no config file was selected, **Save configuration** writes
@@ -88,10 +82,7 @@ same field plus a searchable list of installed Pango font families.
 Without a usable fuzzel, `seekey --config-gui` opens a compact GTK menu
 with the same pages, search-as-you-type, live preview, and start/stop
 actions. It always uses Seekey's built-in theme; it does not read
-`fuzzel.ini`. On niri, Hyprland, Sway, river, Wayfire, and labwc it uses
-`wlr-layer-shell` and requests exclusive keyboard input while open; on
-GNOME, KDE Plasma, or systems without gtk4-layer-shell it falls back to a
-centered, undecorated regular GTK window.
+`fuzzel.ini`. Where the Wayland compositor and library support layer-shell (including capable KWin setups), the GTK menu can use it and request keyboard input while open. Otherwise it uses an undecorated regular GTK window; placement is up to the desktop.
 
 ## Desktop entry
 

@@ -2,9 +2,7 @@
 
 **语言：** [English](Configuration-Reference) · **简体中文**
 
-每个配置键、所属段、类型、允许范围和默认值。提取自 `src/config.c` 和 `seekey.ini.example`。
-
-注释：以 `#` 或 `;` 开头的行被忽略。布尔值是 `true` / `false`。颜色是 GTK CSS 值（`#rrggbb`、命名颜色、或 `alpha(#rrggbb, 0.86)`）。
+默认值来自[配置实现](https://github.com/Nakanomk/Seekey/blob/main/src/config.c)，并非[带注释的示例](https://github.com/Nakanomk/Seekey/blob/main/seekey.ini.example)中每个值都是默认值。用 `#` 单独写一行注释。布尔值是 `true` / `false`；颜色可用 `#rrggbb`、命名色或 `alpha(#rrggbb, 0.86)` 等 GTK CSS 值。
 
 ## `[general]`
 
@@ -15,6 +13,7 @@
 | `duration-ms` | uint | 100–10000 | `1200` | 气泡可见多久（毫秒）|
 | `typing-idle-ms` | uint | 100–5000 | `650` | 下一个字符开新文字气泡前的停顿 |
 | `typing-display` | choice | `full` / `masked` / `off` | `full` | 显示输入文字、用固定隐私标签代替整段输入，或隐藏普通字符 |
+| `visual-mode` | choice | `bubbles` / `bongocat` | `bubbles` | 按键气泡，或固定物理键盘与猫爪 |
 | `fade-ms` | uint | 0–3000 | `180` | 淡出时长（0 = 无淡出，立即消失）|
 | `margin` | uint | 0–1000 | `0`* | layer-shell 模式下的底边距（像素）|
 | `margin-horizontal` | uint | 0–1000 | `0` | 侧边距（`align=center` 时忽略）|
@@ -29,7 +28,7 @@
 
 ### 窗口（仅降级模式）
 
-仅当 layer-shell 不可用时使用（GNOME / KDE / 没装 gtk4-layer-shell）。
+layer-shell 不可用或被关闭时，这两项控制普通窗口尺寸。KWin Wayland 可以支持 layer-shell。
 
 | 键 | 类型 | 范围 | 默认值 | 含义 |
 |---|---|---|---|---|
@@ -45,16 +44,19 @@
 | `align` | choice | `left` / `center` / `right` | `right` | 气泡行对齐 |
 | `disappear` | choice | `instant` / `fade` | `fade` | 气泡移除动画 |
 | `spacing` | uint | 0–80 | `7` | 气泡间距（像素）|
-| `overlay-padding` | uint | 0–80 | `12` | 气泡行的外边距 |
+| `overlay-padding` | uint | 0–80 | `12` | 浮层容器的内边距 |
+| `bongo-height` | uint | 48–480 | `120` | `visual-mode=bongocat` 时猫的高度（逻辑像素）|
 | `key-min-width` | uint | 0–300 | `0` | 气泡最小宽度（0 = 按内容）|
 
 ### 气泡外观
 
 | 键 | 类型 | 范围 | 默认值 | 含义 |
 |---|---|---|---|---|
+| `liquid-glass` | bool | — | `true` | 为补丁 niri 的 layer-shell 气泡请求光学材质；没有协议、高对比度或节能时仍为平面。见 [niri 上的 StackLife](StackLife-on-niri.zh-CN)。|
+| `swap-accent-edge` | bool | — | `false` | 交换普通／占位气泡的填充和描边，影响玻璃色调；不改文字、已存角色或两道光学边缘光 |
 | `key-padding-x` | uint | 0–80 | `14` | 气泡内水平内边距 |
 | `key-padding-y` | uint | 0–80 | `8` | 气泡内垂直内边距 |
-| `key-radius` | uint | 0–80 | `12` | 圆角半径 |
+| `key-radius` | `auto` 或整数 | `auto`、0–80 | `auto` | 默认与玻璃共用胶囊轮廓；数字指定平面气泡的固定像素半径，`0` 为直角。 |
 | `key-border-width` | uint | 0–20 | `1` | 边框粗细 |
 | `font-family` | string | 1–127 字节 | `inherit` | 气泡字体族；`inherit` 使用桌面 GTK 字体 |
 | `key-font-px` | uint | 8–96 | `20` | 字号 |
@@ -80,7 +82,7 @@
 
 ## `[icons]`（可选）
 
-覆盖某个按键显示的字形。键名匹配气泡标签（`Backspace`、`Enter`、`Space`、`Tab`、`Esc`、`Delete`、`Up`、`Down`、`Left`、`Right` 等）。删掉整段（或注释掉所有键）即用内置默认值。
+可用可读键名或对应的 evdev `KEY_*` 别名。Fn 行上的亮度、音量、媒体等图标以 Linux 实际上报的动作为准；不猜普通 F1–F24 的厂商用途，固件不发事件则不能显示。替换字形不加引号，移除覆盖即恢复内置显示。
 
 ```ini
 [icons]
@@ -94,6 +96,8 @@ Up=⬆
 Down=⬇
 Left=⬅
 Right=➡
+Brightness Up=☀
+KEY_MUTE=×
 ```
 
 最多支持 64 个图标覆盖（`SEEKEY_MAX_ICON_OVERRIDES`）。
@@ -112,10 +116,10 @@ Right=➡
 |---|---|---|
 | `default` | `#f7f7f2` | `alpha(#111318, 0.86)` |
 | `light` | `#1a1a2e` | `alpha(#fafafa, 0.90)` |
-| `nord` | `#eceff4` | `alpha(#5e81ac, 0.92)` |
-| `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` |
-| `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` |
-| `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` |
-| `matugen` | `@matugen:on_surface` | `@matugen:surface@0.86` |
+| `nord` | `#171d27` | `alpha(#88c0d0, 0.94)` |
+| `dracula` | `#161220` | `alpha(#bd93f9, 0.94)` |
+| `catppuccin` | `#181825` | `alpha(#cba6f7, 0.94)` |
+| `monokai` | `#171910` | `alpha(#a6e22e, 0.94)` |
+| `matugen` | `@matugen:on_primary_container` | `@matugen:primary_container@0.94` |
 
 每个预设还设置了边框、阴影、占位颜色。完整色板和覆盖与预设的关系见 [[Themes-and-Icons.zh-CN]]。

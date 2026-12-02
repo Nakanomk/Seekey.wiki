@@ -8,34 +8,40 @@ Set `theme` in `[general]` to one of:
 
 `default` · `light` · `nord` · `dracula` · `catppuccin` · `monokai` · `matugen`
 
-A theme sets seven colors at once: foreground, background, border, shadow,
-and the three placeholder colors. Individual `[style]` color keys **override**
-the preset — leave a key out (or comment it out) to fall back to the preset.
+A theme supplies text, fill, outline and shadow for bubbles, plus separate
+text, fill and outline for the idle placeholder. Set individual `[style]`
+keys to override the preset; omit them to inherit it.
 
-### Full palette
+### Bubble material and palette
 
-| Theme | foreground | background | border | shadow |
-|---|---|---|---|---|
-| `default` | `#f7f7f2` | `alpha(#111318, 0.86)` | `alpha(#ffffff, 0.18)` | `0 7px 22px alpha(#000000, 0.30)` |
-| `light` | `#1a1a2e` | `alpha(#fafafa, 0.90)` | `alpha(#cccccc, 0.40)` | `0 7px 22px alpha(#000000, 0.12)` |
-| `nord` | `#eceff4` | `alpha(#5e81ac, 0.92)` | `alpha(#88c0d0, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
-| `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` | `alpha(#bd93f9, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
-| `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` | `alpha(#cba6f7, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
-| `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` | `alpha(#a6e22e, 0.72)` | `0 7px 22px alpha(#000000, 0.38)` |
-| `matugen` | `@matugen:on_surface` | `@matugen:surface@0.86` | `@matugen:outline@0.45` | `0 7px 22px alpha(#000000, 0.30)` |
+`key-radius=auto` in `[style]` makes both flat and glass bubbles capsules at
+any height. For a fixed **flat** corner radius, set `key-radius` to `0..80`
+(use `0` for square corners). The optical lens keeps its capsule shape.
 
-| Theme | placeholder-fg | placeholder-bg | placeholder-border |
-|---|---|---|---|
-| `default` | `alpha(#f7f7f2, 0.74)` | `alpha(#111318, 0.56)` | `alpha(#ffffff, 0.14)` |
-| `light` | `alpha(#1a1a2e, 0.60)` | `alpha(#e8e8e8, 0.70)` | `alpha(#bbbbbb, 0.35)` |
-| `nord` | `alpha(#d8dee9, 0.70)` | `alpha(#5e81ac, 0.62)` | `alpha(#88c0d0, 0.52)` |
-| `dracula` | `alpha(#f8f8f2, 0.70)` | `alpha(#6272a4, 0.62)` | `alpha(#bd93f9, 0.52)` |
-| `catppuccin` | `alpha(#cdd6f4, 0.72)` | `alpha(#585b70, 0.64)` | `alpha(#cba6f7, 0.52)` |
-| `monokai` | `alpha(#f8f8f2, 0.72)` | `alpha(#75715e, 0.64)` | `alpha(#a6e22e, 0.52)` |
-| `matugen` | `@matugen:on_surface@0.74` | `@matugen:surface@0.56` | `@matugen:outline_variant@0.65` |
+`liquid-glass=true` requests the optical material; it doesn't add blur to a
+normal GTK window. Only the patched niri bubbles/layer-shell path can supply
+it. Stock niri and other compositors show the flat theme. See
+[StackLife on niri](StackLife-on-niri) for requirements and fallbacks.
 
-The `matugen` preset resolves these roles from `colors.json`. Missing files or
-roles fall back to the static `default` palette before GTK CSS is generated.
+`swap-accent-edge=true` exchanges fill and outline for normal and placeholder
+bubbles at draw time. It changes the tint on glass, not the two rim lights,
+text color or stored palette. With the default `false`, the roles are:
+
+| Theme | Accent (fill) | Edge |
+|---|---|---|
+| `default` / `light` | charcoal / near-white | translucent white / gray |
+| `nord` | `#88c0d0` | `#5e81ac` |
+| `dracula` | `#bd93f9` | `#6272a4` |
+| `catppuccin` | `#cba6f7` | `#7f849c` |
+| `monokai` | `#a6e22e` | `#75715e` |
+| `matugen` | `primary_container` | `outline` (`outline_variant` on placeholders) |
+
+Matugen uses `on_primary_container` for text. Without the matched container
+pair it tries `surface` / `on_surface`, then the default palette.
+
+![Flat capsule bubbles on a test background](https://raw.githubusercontent.com/Nakanomk/Seekey/main/docs/images/bubbles-flat.png)
+
+*Flat rendering with synthetic input on a private test background.*
 
 ## Custom colors
 
@@ -45,43 +51,59 @@ the normal key/typing bubble fill; the overlay window itself stays transparent.
 ```ini
 [style]
 foreground=#f7f7f2
-background=alpha(#111318, 0.86)      # hex with alpha
+background=alpha(#111318, 0.86)
 border-color=alpha(#ffffff, 0.18)
-shadow=0 7px 22px rgba(0, 0, 0, 0.30)   # full CSS box-shadow
+shadow=0 7px 22px rgba(0, 0, 0, 0.30)
 ```
 
 Acceptable forms: `#rrggbb`, named CSS colors (`red`, `white`, …), `rgba(...)`,
 or `alpha(#rrggbb, 0.86)`. In the TUI, select `background`, press Enter, then
 press `c` to type one of these values. For wallpaper-driven colors, use
-`@matugen:<role>` (see [[Matugen Integration]]).
+`@matugen:<role>` (see [Matugen Integration](Matugen-Integration)).
 
 ## Custom key icons
 
-Override the glyph shown for a key in the `[icons]` section. The key name
-matches the bubble label. Up to 64 overrides are supported.
+In `[icons]`, use a readable key name or its evdev `KEY_*` alias. Values
+are literal text: write the glyph itself, without quotes. Up to 64 overrides
+are supported.
 
 ```ini
 [icons]
 Backspace=⌫
 Enter=↵
-Space="␣"
-Tab="↹"
-Esc="⎋"
-Delete="⌦"
-Up="⬆"
-Down="⬇"
-Left="⬅"
-Right="➡"
+Space=␣
+Tab=↹
+Esc=⎋
+Delete=⌦
+Up=⬆
+Down=⬇
+Left=⬅
+Right=➡
+Brightness Up=☀+
+KEY_KBDILLUMUP=Kbd+
 ```
 
 The built-in default labels (used when no override is set) include readable
 names like `Backspace`, `Enter`, `Space`, `Tab`, `Esc`, `Delete`, `Caps Lock`,
 `Num Lock`, `Page Up`, `Volume Up`, `Super`, `AltGr`, arrows, F-keys,
 numpad keys (`Num 7`, `Num +`, …), media keys (`Mute`, `Volume Down`, …),
-and edit keys (`Copy`, `Paste`, `Undo`, `Cut`, …). See `src/keynames.c` for
-the full table.
+and edit keys (`Copy`, `Paste`, `Undo`, `Cut`, …). See the
+[key names and built-in icons](https://github.com/Nakanomk/Seekey/blob/main/src/keynames.c).
+
+Laptop hotkeys use the action Linux reports: for example, `Volume Up` shows
+`♪+`, and `Mic Mute` shows `🎙︎×`. In `[icons]`, use the readable name
+(`Brightness Up=SUN+`) or an evdev name (`KEY_KBDILLUMUP=Kbd+`). An explicit
+`Fn+F1` event stays `Fn + F1`; ordinary F1–F24 are never assigned a guessed
+action. If firmware handles a shortcut without sending a key event, there is
+nothing for Seekey to display.
+
+![Examples of reported hotkey actions](https://raw.githubusercontent.com/Nakanomk/Seekey/main/docs/images/fn-shortcuts.png)
+
+*Action icons rendered from synthetic input; this is not a laptop Fn mapping table.*
 
 ## Picking a theme from the TUI
 
-In `./seekey --config-tui`, the `theme` field is a `TUI_CHOICE` — press
-`Enter` to open a list picker and pick a preset live. See [[TUI Editor]].
+In `seekey --config-tui`, select `theme` and press `Enter` to pick a preset.
+The editor previews pending appearance changes using synthetic input. Save
+and restart the real overlay to use the new preset; this is separate from
+live palette-file updates. See [TUI Editor](TUI-Editor).

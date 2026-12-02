@@ -2,12 +2,7 @@
 
 **Language:** **English** · [简体中文](Configuration-Reference.zh-CN)
 
-Every config key, its section, type, allowed range, and default. Extracted
-from `src/config.c` and `seekey.ini.example`.
-
-Comments: lines starting with `#` or `;` are ignored. Booleans are
-`true` / `false`. Colors are GTK CSS values (`#rrggbb`, named colors, or
-`alpha(#rrggbb, 0.86)`).
+Defaults are from the [configuration implementation](https://github.com/Nakanomk/Seekey/blob/main/src/config.c); the [commented example](https://github.com/Nakanomk/Seekey/blob/main/seekey.ini.example) is not itself the defaults. Use standalone `#` comments. Booleans are `true` / `false`; colors accept GTK CSS such as `#rrggbb` or `alpha(#rrggbb, 0.86)`.
 
 ## `[general]`
 
@@ -18,6 +13,7 @@ Comments: lines starting with `#` or `;` are ignored. Booleans are
 | `duration-ms` | uint | 100–10000 | `1200` | How long a bubble stays visible (ms) |
 | `typing-idle-ms` | uint | 100–5000 | `650` | Pause before the next char starts a new text bubble |
 | `typing-display` | choice | `full` / `masked` / `off` | `full` | Show typed text, replace a burst with one fixed privacy label, or hide ordinary characters |
+| `visual-mode` | choice | `bubbles` / `bongocat` | `bubbles` | Key bubbles or the fixed physical keyboard and paws |
 | `fade-ms` | uint | 0–3000 | `180` | Fade-out length (0 = no fade, instant) |
 | `margin` | uint | 0–1000 | `0`* | Bottom margin in layer-shell mode (px) |
 | `margin-horizontal` | uint | 0–1000 | `0` | Side margin (ignored when `align=center`) |
@@ -33,7 +29,7 @@ value. Set it to whatever clears your dock / taskbar.
 
 ### Window (fallback mode only)
 
-Used only when layer-shell is unavailable (GNOME / KDE / no gtk4-layer-shell).
+Used for a regular window when layer-shell is unavailable or disabled; KWin Wayland can support layer-shell.
 
 | Key | Type | Range | Default | Meaning |
 |---|---|---|---|---|
@@ -50,15 +46,18 @@ Used only when layer-shell is unavailable (GNOME / KDE / no gtk4-layer-shell).
 | `disappear` | choice | `instant` / `fade` | `fade` | Bubble removal animation |
 | `spacing` | uint | 0–80 | `7` | Gap between bubbles (px) |
 | `overlay-padding` | uint | 0–80 | `12` | Inner padding of the overlay box |
+| `bongo-height` | uint | 48–480 | `120` | Cat height in logical pixels (`visual-mode=bongocat`) |
 | `key-min-width` | uint | 0–300 | `0` | Min bubble width (0 = content-based) |
 
 ### Bubble appearance
 
 | Key | Type | Range | Default | Meaning |
 |---|---|---|---|---|
+| `liquid-glass` | bool | — | `true` | Request optics for layer-shell bubbles on patched niri. Unavailable capability, high contrast or power saver keeps the flat renderer. See [StackLife on niri](StackLife-on-niri). |
+| `swap-accent-edge` | bool | — | `false` | Swap normal/placeholder fills and outlines and the glass tint, not text, saved roles or optical rim lights |
 | `key-padding-x` | uint | 0–80 | `14` | Horizontal padding inside a bubble |
 | `key-padding-y` | uint | 0–80 | `8` | Vertical padding inside a bubble |
-| `key-radius` | uint | 0–80 | `12` | Corner radius |
+| `key-radius` | `auto` or uint | `auto`, 0–80 | `auto` | Flat bubbles use the same capsule as glass. A number sets a fixed flat radius in pixels; `0` gives square corners. |
 | `key-border-width` | uint | 0–20 | `1` | Border thickness |
 | `font-family` | string | 1–127 bytes | `inherit` | Bubble font family; `inherit` uses the desktop GTK font |
 | `key-font-px` | uint | 8–96 | `20` | Font size |
@@ -85,10 +84,7 @@ Any color field may use `@matugen:<role>` or `@matugen:<role>@<alpha>` — see
 
 ## `[icons]` (optional)
 
-Override the glyph shown for a key. The key name matches the bubble label
-(`Backspace`, `Enter`, `Space`, `Tab`, `Esc`, `Delete`, `Up`, `Down`,
-`Left`, `Right`, etc.). Remove the whole section (or comment out every key)
-to use the built-in defaults.
+Use a readable key label or its evdev `KEY_*` alias. Fn-row brightness, volume and media icons depend on the **reported action**; plain F1–F24 are not assigned vendor functions, and firmware-only actions cannot be displayed. Write the replacement without quotes. Removing the overrides restores the built-in glyphs.
 
 ```ini
 [icons]
@@ -102,6 +98,8 @@ Up=⬆
 Down=⬇
 Left=⬅
 Right=➡
+Brightness Up=☀
+KEY_MUTE=×
 ```
 
 Up to 64 icon overrides are supported (`SEEKEY_MAX_ICON_OVERRIDES`).
@@ -122,11 +120,11 @@ mappings or natural-scrolling settings.
 |---|---|---|
 | `default` | `#f7f7f2` | `alpha(#111318, 0.86)` |
 | `light` | `#1a1a2e` | `alpha(#fafafa, 0.90)` |
-| `nord` | `#eceff4` | `alpha(#5e81ac, 0.92)` |
-| `dracula` | `#f8f8f2` | `alpha(#6272a4, 0.92)` |
-| `catppuccin` | `#f5e0dc` | `alpha(#585b70, 0.94)` |
-| `monokai` | `#f8f8f2` | `alpha(#75715e, 0.94)` |
-| `matugen` | `@matugen:on_surface` | `@matugen:surface@0.86` |
+| `nord` | `#171d27` | `alpha(#88c0d0, 0.94)` |
+| `dracula` | `#161220` | `alpha(#bd93f9, 0.94)` |
+| `catppuccin` | `#181825` | `alpha(#cba6f7, 0.94)` |
+| `monokai` | `#171910` | `alpha(#a6e22e, 0.94)` |
+| `matugen` | `@matugen:on_primary_container` | `@matugen:primary_container@0.94` |
 
 Each preset also sets border, shadow, and placeholder colors. See
 [[Themes and Icons]] for the full palette and how overrides interact with

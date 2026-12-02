@@ -1,24 +1,22 @@
 # Seekey Wiki
 
-欢迎！Seekey 是一个轻量的 Wayland 按键可视化工具——把最近几次按键以悬浮气泡的形式画在屏幕底部。
+**语言：** [English](Home) · **简体中文**
+
+Seekey 可以用**气泡**显示按键、鼠标及触控板动作，也可以用 **Bongo Cat** 表现敲键动作。本 Wiki 说明的是 `main` 分支；[正式版 v0.3.1](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.1) 和稳定包不一定包含这里的全部功能。
 
 ```
 [ Ctrl + C ]  [ Ctrl + C x3 ]  [ hello world ]
 ```
 
-**语言：** [English](Home) · **简体中文**
-
-刚上手的话，最快的路径是：
+先看[安装](Installation.zh-CN)，需要手动编译则看[从源码编译](Build-from-Source.zh-CN)。默认用户安装完成后，在自己的 Wayland 会话中打开设置：
 
 ```sh
-make                       # 编译
-./seekey --init-config     # 生成一个 ./seekey.ini 起点（可选）
-./seekey --config-gui      # 设置菜单（有 fuzzel 时原生驱动，否则 GTK 回退）
-./seekey --config-tui      # 在终端里改设置（可选）
-./seekey                   # 运行
+"$HOME/.local/bin/seekey" --xdg --config-gui
 ```
 
-第一次运行没有气泡？你需要读权限访问 `/dev/input/event*`——`./install.sh` 会帮你配好。见 [[Troubleshooting.zh-CN]]。
+可以先用合成输入预览，再启动读取真实输入的覆盖层。桌面菜单同样使用 `--xdg`；终端编辑器用 `--xdg --config-tui`。
+
+采集需要**同时**满足两个条件：有事件设备的读取权限；login1 确认本地会话属于当前用户、处于活动且未锁定状态，设备也在同一 seat。没有输入时先看[故障排查](Troubleshooting.zh-CN)，不要急于放宽权限。Seekey 不识别密码框；共享屏幕前先看[配置](Configuration.zh-CN)，如果连有无操作都不能暴露，就停止覆盖层。
 
 ---
 
@@ -34,12 +32,13 @@ make                       # 编译
 
 **行为与兼容性**
 - [[Compositor-Compatibility.zh-CN]] —— 各桌面的 layer-shell 与降级情况
-- [[Window-Position.zh-CN]] —— 锚定、多显示器、点击穿透、GNOME/KDE 固定
+- [[Window-Position.zh-CN]] —— layer-shell 锚定、输出选择与普通窗口的限制
 - [[Autostart.zh-CN]] —— 让 seekey 跟你的合成器一起启动
 
 **外观**
 - [[Themes-and-Icons.zh-CN]] —— 预设、自定义颜色、自定义按键字形
 - [[Matugen-Integration.zh-CN]] —— 跟随壁纸的配色
+- [niri 上的 StackLife 光学材质](StackLife-on-niri.zh-CN) —— 可选的合成器气泡材质；原版 niri 显示平面气泡
 
 **给贡献者**
 - [[Architecture.zh-CN]] —— 代码是怎么组织的（看不懂源码就先看这个）

@@ -10,7 +10,7 @@ click-through works, and the limits of desktop-controlled window placement.
 On layer-shell compositors (including niri / Hyprland / Sway / KDE Plasma on
 Wayland), with `gtk4-layer-shell` available, position is determined by three keys:
 
-- `style.align` — `left` / `center` / `right` chooses the horizontal edge
+- `style.align` — anchor on the left, center horizontally, or anchor on the right
 - `general.margin` — bottom margin in pixels
 - `general.margin-horizontal` — left/right margin (ignored when `align=center`)
 
@@ -22,9 +22,9 @@ margin=96
 margin-horizontal=0
 ```
 
-These give a reproducible position on a given monitor. On a single-monitor
-setup you get a stable position out of the box. See [[Compositor Compatibility]]
-for which compositors support layer-shell.
+This example places the overlay at the bottom right, 96 logical pixels above
+the bottom edge. The built-in bottom margin is **0**, not 96. See
+[Compositor Compatibility](Compositor-Compatibility) for anchoring support.
 
 Check the startup output before changing these settings. `layer-shell active`
 means edge anchoring is available; `using fallback window` means the desktop
@@ -33,24 +33,19 @@ startup if layer-shell is unavailable, rather than silently falling back.
 
 ## Multi-monitor: persisted across sessions
 
-On a multi-monitor setup, seekey remembers which monitor it was on:
+When layer-shell is active, Seekey tries to restore the connector name (for
+example, `DP-1`) from `$XDG_STATE_HOME/seekey/window.ini`, normally
+`~/.local/state/seekey/window.ini`. If the saved connector is absent at
+startup, Seekey reports it and lets the compositor choose an output. This
+is **not** a promise to choose the focused monitor.
 
-- On startup, seekey reads `$XDG_STATE_HOME/seekey/window.ini` (fallback
-  `~/.local/state/seekey/window.ini`) and pins the overlay to that monitor
-  via `gtk_layer_set_monitor`.
-- On shutdown (and after the first surface map, so even a hard-killed process
-  leaves state), it writes the current monitor's connector name (e.g.
-  `HDMI-A-1`, `DP-1`, `eDP-1`).
-- If the saved monitor is no longer connected, seekey silently falls back to
-  the focused output, and the next save updates the state.
+The real overlay tries to save the connector during startup and shutdown if
+GTK can identify the monitor at its surface. This is best-effort state, not a
+guarantee after a crash or output change. A synthetic preview does not write it.
 
-To forget the saved monitor:
-
-```sh
-rm ~/.local/state/seekey/window.ini
-```
-
-…or press `W` in the TUI editor (`--config-tui`).
+To forget only the saved connector, press `W` in the [TUI Editor](TUI-Editor).
+This preserves the desktop-launch preference in the same state file. It does
+not move a running window or pick a monitor for you.
 
 ## Click-through
 
@@ -61,17 +56,17 @@ it:
 - Click the dock / taskbar / window controls underneath the bubbles — nothing
   intercepts the click.
 - Mouse hover, focus, and drag of underlying apps are unaffected.
-- Keyboard input is independent: seekey reads it via `libevdev` and never
-  claims keyboard focus (the layer-shell keyboard mode is
-  `KEYBOARD_MODE_NONE`).
+- Capturing keyboard activity does not require keyboard focus. In layer-shell
+  mode Seekey requests no keyboard interaction.
 
 This works the same in layer-shell mode and in fallback mode.
 
 ## Pinning the window on GNOME / KDE (fallback mode)
 
-Use this section only when the startup log reports fallback mode. Seekey uses
-the Wayland app id `dev.seekey`; match the app id/window class actually reported
-by your compositor instead of assuming an X11 class name.
+Use this section only when the startup log reports fallback mode. `align` still
+aligns content inside the ordinary window; it cannot anchor the window to
+an output. Neither margin setting positions it. Seekey uses the Wayland app
+id `dev.seekey`; match the identifier actually reported by the compositor.
 
 ### KDE Plasma (KWin)
 
@@ -104,19 +99,11 @@ that explicitly supports window geometry and is compatible with your Shell
 version. Without one, Seekey does not provide fixed-coordinate positioning on
 GNOME. There is no supported Seekey `dconf` placement recipe.
 
-### Sway / Hyprland (forcing fallback on a layer-shell compositor)
+### Sway / Hyprland
 
-If you set `layer-shell=off` on a wlroots compositor (e.g. for debugging),
-pin the fallback window with the compositor's own rules:
-
-```ini
-# sway config
-for_window [app_id="dev.seekey"] floating enable
-for_window [app_id="dev.seekey"] sticky enable
-```
-
-```ini
-# hyprland.conf
-windowrulev2 = float, class:^(dev\.seekey)$
-windowrulev2 = keep-floating, class:^(dev\.seekey)$
-```
+Prefer layer-shell for a bottom-edge overlay. If you intentionally disable
+it, floating, workspace pinning and screen coordinates are separate window
+manager policies. A floating rule alone does not place the window. Follow
+the rules for your installed release: [Sway command reference](https://github.com/swaywm/sway/blob/master/sway/sway.5.scd)
+or [Hyprland Window Rules](https://wiki.hypr.land/configuring/core/rules/window-rules/)
+(select your version in the wiki).

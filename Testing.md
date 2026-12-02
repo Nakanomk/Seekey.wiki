@@ -4,64 +4,40 @@
 
 ## Run the tests
 
+From the repository root, install the [build dependencies](Build-from-Source) plus `dbus-daemon`, `dbus-run-session`, `xvfb-run`/Xvfb and `xauth`. Use a private display and session bus; the GTK tests **do** map real windows. To avoid selecting an inherited Wayland display, choose the X11 backend for this run:
+
 ```sh
-make check
+GDK_BACKEND=x11 xvfb-run -a dbus-run-session -- make check
 ```
 
-This first builds the complete `seekey` binary, then builds and runs
-`build/test_runner`. The test binary deliberately uses different flags:
+The [Makefile](https://github.com/Nakanomk/Seekey/blob/main/Makefile) builds Seekey and three test programs. None needs permission to capture your keyboard or mouse.
 
-- `-DSEEKEY_TEST` — gates out the ncurses rendering code in `src/tui.c` so
-  the pure helpers can be tested without a terminal.
-- `-DG_DISABLE_ASSERT` — disables `g_assert` side effects in production paths.
-- Links only **glib / gobject / gio / json-glib / gtk4** + the vendored Unity
-  framework — no ncurses, no libevdev, no layer-shell, no display needed.
-
-So the whole suite runs headless in CI.
-
-## What's covered
-
-126 unit tests using the vendored
-[Unity](https://www.throwtheswitch.org/unity) framework (MIT; under
-`tests/vendor/unity/`).
-
-| File | Covers |
+| Program | What it exercises |
 |---|---|
-| `test_config.c` | defaults, search order, strict validation, non-regular path rejection, migration/preservation, themes, Matugen resolution and fallback |
-| `test_tui.c` | field formatting, adjustment/reset logic, editor input validation and truncation prevention, theme choices, bool `string_target` regression |
-| `test_keynames.c` | key name / icon / shift-pair / modifier-order lookups |
-| `test_runtime_lock.c` | cross-process-style lock exclusion and handoff |
-| `test_preview_session.c` | overlay-state discovery and semantic preview-config comparison |
-| `test_style.c` | generated CSS font escaping and minimum bubble width |
-| `test_window_state.c` | path resolution, save/load roundtrip, malformed/non-regular-file tolerance, clear |
-| `test_main.c` | test runner entry; registers all suites |
-| `test_helpers.c` / `.h` | shared test helpers |
+| `build/test_runner` | Unity suites for config and Matugen, TUI fields, labels and icons, styles, Bongo state, output memory, locks and previews. Input fixtures use libevdev without real devices; seat and login1 tests cover authorization and revocation, with a private bus and a fixture login1 service. The test build also links libudev and libinput. |
+| [`build/test_input_overlay`](https://github.com/Nakanomk/Seekey/blob/main/tests/test_input_overlay.c) | Drives the poll worker with synthetic device events and exercises the production GTK rendering path without starting real capture. Checks visible bubbles, scroll counts, grouping and expiry, Fn actions, private typing, Bongo highlights, and clearing visible and queued state on revocation. Xvfb supplies the display; this is not a test of a real Wayland compositor. |
+| [`build/test_privacy_settings`](https://github.com/Nakanomk/Seekey/blob/main/tests/test_privacy_settings.c) | GLib tests with a temporary HOME/XDG tree and private `GTestDBus`. Fixture overlay owners acknowledge, ignore or lack the privacy action. Tests distinguish a disk save from live confirmation, and exercise Start/Stop and launch arguments using the actual `--print-config` path. No display or input device is needed for this program. |
 
-## Why pure helpers?
-
-TUI rendering (ncurses) and the GTK event loop can't be exercised in a
-headless unit test. So the testable logic in `src/tui.c` is split into pure
-functions (`tui_field_value`, `tui_adjust_field`, `tui_reset_field`,
-`tui_field_input_valid`, `tui_field_apply_input`,
-`tui_nearest_color_index`, `tui_current_choice_index`) that operate on a
-`TuiField`/`SeekeyConfig` with no I/O. The ncurses code path is wrapped in
-`#ifdef SEEKEY_TEST`. The same pattern is used in `config.c`,
-`keynames.c`, and `window_state.c`, which is why they compile into the test
-binary directly.
+`make check` also checks `install.sh` syntax and the Chinese gettext catalog, and validates the desktop entry if `desktop-file-validate` is installed. The [CI workflow](https://github.com/Nakanomk/Seekey/blob/main/.github/workflows/ci.yml) forces a fresh `all` build, runs `make -B check` under `xvfb-run -a dbus-run-session --`, then invokes `scan-build --status-bugs make -B seekey`. It does not install a patched compositor.
 
 ## Adding a test
 
-1. Add a `TEST(<group>, <name>) { ... }` function in the relevant
-   `tests/test_<area>.c`.
-2. Register it in that file's `RUN_<GROUP>_TESTS()` (or equivalent
-   `RUN_TEST` block).
-3. Call the group runner from `test_main.c`.
-4. `make check`.
+For a Unity case, define a `static void test_name(void)` function in the relevant `tests/test_*.c` file; assert an observable result. Add `RUN_TEST(test_name);` inside that file's `run_*_tests(void)`, between `UnityBegin(...)` and `return UnityEnd();`. See the [input suite](https://github.com/Nakanomk/Seekey/blob/main/tests/test_input.c). For a **new suite**, also add its source to `TEST_SRCS` and declare/call its runner in [`tests/test_main.c`](https://github.com/Nakanomk/Seekey/blob/main/tests/test_main.c), accumulating its failure count. The separate privacy program uses `g_test_add_func` or `g_test_add_data_func`, not Unity. Use synthetic input and private buses rather than recording physical keys or querying the host login.
 
-## Other Makefile targets
+## Optional niri tests
 
-| Target | Purpose |
-|---|---|
-| `make check` | build the complete binary, then run unit tests, shell syntax, translation checks, and desktop-entry validation when available |
-| `make format` | format `src/` and `tests/` with the repository's pinned `.clang-format`; fails when clang-format is unavailable |
-| `make clean` | remove `seekey`, objects, `build/test_runner`, `locale/` |
+These are separate from `make check`. From the checkout:
+
+```sh
+python3 -B contrib/niri/test_installer.py
+```
+
+The installer tests use a temporary home to exercise release selection, refusal to overwrite foreign files, activation conflicts and switching back to stock. They do not install into your session.
+
+For pixel checks, build Seekey with working `gtk4-layer-shell` and have a locally built, patched niri executable available. Put its `niri` command on `PATH` as well as passing the absolute executable path: the scene uses `niri msg`. The wrapper needs Xvfb, `xauth`, D-Bus tools, `bubblewrap`, `grim`, and Python with PyGObject/GTK 4, PyCairo and Pillow. Run **only** the outer wrapper:
+
+```sh
+bash contrib/niri/test-nested.sh /absolute/path/to/patched/niri
+```
+
+It creates private Xvfb, D-Bus and Wayland sessions, a disposable donor window and a device namespace with no `/dev/input`. The pixel checks compare flat and optical capsules, live palette changes, and **screen-capture** redaction: changing a capture-protected donor must not reveal it through glass in the captured image. That is not a claim about hiding it on the physical display. Do not run the Python pixel driver directly or use the wrapper's internal mode. See [StackLife on niri](StackLife-on-niri) for the supported setup.

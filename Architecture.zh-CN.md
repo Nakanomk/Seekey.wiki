@@ -2,130 +2,38 @@
 
 **语言：** [English](Architecture) · **简体中文**
 
-带你过一遍源码是怎么组织的、数据怎么流动。看不懂源码就先看这个。
+## 从设备到屏幕
 
-## 一句话总结
+浮层能显示，不代表它已获准读取按键。当前 `main` 的真实输入路径如下：
 
-seekey 在一个后台线程里从 Linux 内核读原始键盘事件（`/dev/input/event*`，经 `libevdev`），把每次按键送到 GTK 主线程，画成 CSS 样式的气泡，显示在锚定于屏幕底部的点击穿透浮层窗口里。
-
-## 项目布局
-
-```
-seekey/
-├── LICENSE                    MIT
-├── README.md / README.zh-CN.md
-├── Makefile
-├── install.sh                 用户级安装器 + 依赖检测
-├── seekey.ini.example         带注释的示例配置
-├── src/
-│   ├── seekey.h               共享类型 + input/keyname 公开 API
-│   ├── main.c                 GTK 应用、事件循环、气泡逻辑
-│   ├── config.c / .h          配置加载/保存/解析、主题、matugen
-│   ├── gui.c / .h             内置 GTK 回退配置菜单 + 共享助手
-│   ├── fuzzel_menu.c          由真 fuzzel 会话驱动的配置菜单
-│   ├── style.c / .h           浮层 CSS 生成
-│   ├── tui.c / .h             TUI 编辑器（ncurses）
-│   ├── preview_session.c / .h  GUI/TUI 共用的独立实时浮层
-│   ├── window_state.c / .h    显示器记忆（XDG_STATE_HOME）
-│   ├── input.c                evdev 键盘/鼠标捕获（后台线程）
-│   ├── keynames.c             按键名 + 图标查找表
-│   └── layer_shell.c          gtk4-layer-shell 集成（dlopen）
-├── data/dev.seekey.desktop    desktop 启动入口及快捷操作
-├── tests/
-│   ├── test_main.c            测试运行器入口
-│   ├── test_config.c
-│   ├── test_tui.c
-│   ├── test_keynames.c
-│   ├── test_window_state.c
-│   ├── test_helpers.c / .h
-│   └── vendor/unity/          内置 Unity 测试框架（MIT）
-├── po/                        gettext 翻译
-│   ├── POTFILES.in  LINGUAS  seekey.pot  zh_CN.po
-└── locale/                    编译出的 .mo 文件（编译产物）
+```text
+login1 确认本地会话及 seat
+  → 设备读取权限 + 对实际打开的设备核对 udev seat
+  → libevdev（键盘、热键、鼠标）/ libinput（触控板）
+  → poll 工作线程：跟踪物理按键状态，执行输入隐私策略
+  → 只把允许显示的事件和按键状态变化排入 FIFO
+  → GTK 主线程在 idle 回调中取出 → 气泡或 Bongo Cat
 ```
 
-## 各模块职责
+**谁能采集？** [`session_guard.c`](https://github.com/Nakanomk/Seekey/blob/main/src/session_guard.c) 通过系统总线向 login1 核实进程所属的会话。只有同一用户、活动、未锁定、本地且 seat 已确认的会话才能采集，不会借用另一个恰好活动的会话。[`input_seat.c`](https://github.com/Nakanomk/Seekey/blob/main/src/input_seat.c) 用打开后的字符设备身份核对已经初始化的 udev 输入设备记录。这样的记录没有 `ID_SEAT` 时才按 `seat0` 处理；记录查不到不是授权。libinput 实际打开的触控板 fd 也要接受校验。节点可读或用户属于 `input` 组，都不足以放行。
 
-### `src/seekey.h` —— 共享类型
-中心头文件。定义 `SeekeyConfig`（每个设置就是一个普通结构体字段）、`KeyEventMessage`（从 input 递交给 UI 的一次按键）、修饰键位掩码、滚动伪键码，以及 `input.c` / `keynames.c` / `layer_shell.c` 的公开 API。所有文件都包含它。
+**什么能到达 GTK？** [`input.c`](https://github.com/Nakanomk/Seekey/blob/main/src/input.c) 的工作线程用 `poll` 等待设备、停止通知、udev 和 `/dev/input` 目录通知。设备变化触发重新枚举；inotify 正常时不做周期扫描。目录监视不可用或失效才定时重试；若丢失的是 **seat 监视器**，则禁用输入。线程按设备跟踪按下状态，evdev 丢事件后重新同步。内核自动重复不算新的物理按下。启用指针输入后处理的是按钮与滚动动作，不是光标移动或原始触点。
 
-### `src/config.c` / `config.h` —— 配置
-- `seekey_config_set_defaults` —— 用硬编码默认值填充 `SeekeyConfig`。
-- 主题预设表（`default`、`light`、`nord`、`dracula`、`catppuccin`、`monokai`、`matugen`）+ `seekey_config_apply_theme`。
-- `seekey_config_resolve_path` —— 选配置文件（`--config` → `--xdg` → `<cwd>/seekey.ini` → 无）。
-- `seekey_config_load` —— 用 `GKeyFile` 读 INI，拒绝非法值，应用主题后再应用逐键颜色覆盖，读 `[icons]`，并兼容 0.2.0 的窗口尺寸位置。
-- `seekey_config_save` / `seekey_config_init` / `seekey_config_print` / `seekey_config_validate`。保存时保留稀疏主题继承，确保 Matugen 引用在调色板变化和另存为后仍保持动态，清除已删除的图标覆盖，并规范旧版窗口尺寸键。
-- `seekey_parse_args` —— CLI 参数覆盖配置字段。
-- Matugen 辅助：`seekey_matugen_resolve_path`、`seekey_matugen_load`（把 `colors.json` 解析成 `GHashTable`）、`seekey_matugen_resolve_value`（把 `@matugen:role@0.86` 变成 `alpha(#hex, 0.86)`）。
+工作线程在**入队之前**就执行 `typing-display`。默认 `full`；`masked` 只发送打字提示，不传原字符或键位，标签也不显示字数；`off` 忽略普通文字。会产生字符的 AltGr、难以区分的 Ctrl+Alt、小键盘和 ISO 键也在保护范围内，包括调试输出和猫爪高亮。明确的快捷键与非文本动作仍可能显示。一个 GTK idle 回调分批取出队列里的记录，工作线程不绘制控件。
 
-### `src/input.c` —— evdev 捕获
-输入侧。`seekey_input_new` 先取得用户级 `flock(2)` 运行时锁，保证同时只有一个 Seekey 进程采集输入；随后用 `libevdev` 打开**所有** `/dev/input/event*` 设备，保留看起来像键盘的（有一组有用按键）设备，若 `show-mouse=true` 还保留鼠标类设备。它起一个**后台线程**跑跨所有 fd 的 `poll(2)` 循环。按键事件到来时构造 `KeyEventMessage`，跟踪修饰键状态和 shifted/非 shift 修饰键标志，通过 `g_main_context_invoke`（`dispatch_key_event` → 回调）推到 GTK 主线程。遇到 `SYN_DROPPED` 时会排空同步事件并重建按下状态，避免修饰键卡住。`/dev/input` 上的 inotify 监视配合低频兜底扫描，会移除已断开的设备并自动打开新建的事件节点。只有键盘集合确实变化时才重建按下状态，因此周期扫描不会破坏持续按住的修饰键。即使启动时没有可读键盘，轮询线程也会保持运行，让后续权限变化或热插拔自动恢复。这就是 seekey 能在任何合成器上工作的原因：它不碰 Wayland 键盘协议。
+**撤销授权时怎样处理？** [`main.c`](https://github.com/Nakanomk/Seekey/blob/main/src/main.c) 停止并等待工作线程退出，关闭读取器，丢弃待投递事件和待显示文字，清掉气泡和猫键盘的按下状态。只有重新获得授权才能恢复采集。收紧隐私时也先清掉旧策略下的数据，再按新策略读取。锁屏保护依赖桌面向 login1 报告；Seekey 不识别密码框，也无法识别未报告的锁屏。连操作痕迹都不能暴露时，应停止浮层。
 
-启用鼠标气泡时，触控板注册到共享的 libinput 路径上下文，不经过原始鼠标读取器。
-同一轮询线程处理其 fd，只把按钮按下和手指滚动转换为气泡，不显示原始触点、移动、
-按钮释放，也不重复处理旧版滚动事件。
+## 渲染与定位
 
-### `src/keynames.c` —— 按键标签
-静态表把 evdev 键码（`linux/input-event-codes.h` 里的 `KEY_*`）映射到人类可读标签（`Backspace`、`Enter`、`Up`、`Volume Up`、…）。提供 `seekey_key_name`、`seekey_key_text`（某键打出的字符，区分 shifted）、`seekey_key_icon`（应用 `[icons]` 覆盖）、`seekey_is_modifier`、`seekey_modifier_order`（Ctrl/Shift/Alt/Super 在组合里的规范显示顺序）。
+- **气泡：** `main.c` 合并打字与重复动作，限制可见数量，安排到期移除或淡出。[`keynames.c`](https://github.com/Nakanomk/Seekey/blob/main/src/keynames.c) 将实际收到的 evdev 码映射为标签或图标；[`style.c`](https://github.com/Nakanomk/Seekey/blob/main/src/style.c) 生成 GTK 样式。这条路径收不到输入法最终提交的文字。
+- **Bongo Cat：** [`bongo.c`](https://github.com/Nakanomk/Seekey/blob/main/src/bongo.c) 绘制内嵌素材，[`bongo_layout.c`](https://github.com/Nakanomk/Seekey/blob/main/src/bongo_layout.c) 把允许显示的键状态映射到固定美式字样的 105 键布局。[GResource 清单](https://github.com/Nakanomk/Seekey/blob/main/data/seekey.gresource.xml) 将素材编进程序。猫不会单独再读一遍设备。
+- **定位：** [`layer_shell.c`](https://github.com/Nakanomk/Seekey/blob/main/src/layer_shell.c) 请求 `OVERLAY` 层、底边锚定与 `NONE` 键盘模式；空的表面输入区域实现指针穿透。layer-shell 不可用时，`auto` 降级为由合成器定位的普通透明窗口；真实浮层若设为 `required` 则报错。`window_state.c` 尽力记住输出连接器。
+- **可选光学材质：** [`glass.c`](https://github.com/Nakanomk/Seekey/blob/main/src/glass.c) 通过 [StackLife 协议](https://github.com/Nakanomk/Seekey/blob/main/protocols/seekey-stacklife-v1.xml) 发送几何、颜色和透明度，不发送按键标签，也收不到像素。由打过补丁的 niri 采样气泡层下方已合成的场景；普通 niri 能锚定平面 GTK 气泡，但不提供此材质。见 [niri 上的 StackLife 光学材质](StackLife-on-niri.zh-CN)。
 
-### `src/layer_shell.c` —— 浮层锚定
-用**运行时 `dlopen` 加载**（非硬链接）的 `gtk4-layer-shell`，依次探测 `libgtk4-layer-shell.so.0` 和 `libgtk4-layer-shell.so`。`seekey_layer_shell_try_init` 为窗口初始化 layer-shell，设 layer（top）、锚定底边、应用边距、设显示器、键盘模式设为 `NONE`（这样 seekey 永不抢键盘）、设命名空间。库缺失或 `layer-shell=off` 时返回错误，`main.c` 降级成普通透明窗口。
+## 配置与进程边界
 
-> 为什么用 `dlopen`，Makefile 又把它链接在 GTK4 之前？gtk4-layer-shell 注册的静态构造函数必须在 libwayland-client 初始化前运行。链接时 Makefile 把它放在 GTK4 之前；不链接时，运行时 `dlopen` 路径对那些有库但没 `.pc` 文件的发行版仍可用。
+[`config.c`](https://github.com/Nakanomk/Seekey/blob/main/src/config.c) 确定 INI 文件、应用主题及覆盖项并解析 Matugen 角色。多数设置在启动时读取。气泡使用动态配色时，浮层监视的是选定的 JSON 文件，不是桌面。有效更新会刷新已有表面；更新失败则保留上一组有效颜色。
 
-### `src/window_state.c` / `window_state.h` —— 显示器记忆
-把浮层上次在哪台显示器持久化到 `$XDG_STATE_HOME/seekey/window.ini`（回退 `~/.local/state/seekey/...`）。`seekey_window_state_load`（缺失/坏文件不是错误——返回零值）、`seekey_window_state_save`（写连接器名，如 `DP-1`）、`seekey_window_state_clear`、`seekey_find_monitor_by_name`（按连接器名匹配 `GdkDisplay` 的显示器）。
+GUI（`fuzzel_menu.c` 或 `gui.c` 的内置 GTK 后端）与 ncurses TUI（`tui.c`）通过 [`preview_session.c`](https://github.com/Nakanomk/Seekey/blob/main/src/preview_session.c) 预览未保存的外观。子进程读取私有临时配置，用合成事件绘制样例，不打开真实输入设备。浮层锁、预览锁、输入锁各有用途：真实浮层与编辑器样例不同时占用屏幕，也不允许两个读取器同时采集。
 
-### `src/tui.c` / `tui.h` —— 终端编辑器
-`--config-tui` 编辑器（ncurses）。构造一个 `TuiField` 数组（35 个字段）描述每个设置——类型（`TUI_UINT` / `TUI_STRING` / `TUI_CHOICE` / `TUI_BOOL` / `TUI_COLOR`）、目标指针、min/max/step、默认值。**纯辅助**函数（`tui_field_value`、`tui_adjust_field`、`tui_reset_field`、`tui_nearest_color_index`、`tui_current_choice_index`）无需 ncurses 即可单测。ncurses 渲染代码用 `#ifdef SEEKEY_TEST` 包裹，测试构建会跳过。
-
-两个配置编辑器都通过 `preview_session.c` 把内存中的有效配置写入私有临时 ini。
-启动样例前会查询 `dev.seekey` 应用 ID 和浮层运行锁；真实输入浮层存在时保留它并跳过样例，
-否则才启动非唯一的浮层子进程。配置变化会重启样例；子进程通过普通 GTK/CSS
-路径渲染示例气泡，但不会打开 evdev。用户级预览锁避免重复预览窗口，
-普通浮层也会持有预览锁，避免外部启动与编辑器样例叠加。崩溃的样例会被回收并
-重启；有时限的停止流程、`PR_SET_PDEATHSIG` 和临时文件清理共同避免卡死或残留预览进程。像
-`--matugen <path>` 这类只存在于运行时的选项也会继续传给子进程。
-
-### `src/gui.c` / `gui.h` + `src/fuzzel_menu.c` —— 配置菜单前端
-`--config-gui` 优先使用**真正的 fuzzel 会话**：每个列表页就是一次短生命周期的
-`fuzzel --dmenu` 进程，输入页用 `--prompt-only` 加 `--search` 预填当前值
-（fuzzel >= 1.11）。基础 `fuzzel --check-config` 探测为整个菜单把关；第二次
-能力探测会在 fuzzel >= 1.14 上为列表页启用 `--only-match`。fuzzel 缺失、
-过旧或配置损坏时回退到 `gui.c` 的内置 GTK 菜单。两个前端共享 `TuiField`
-模型和同一套动作：预览会话启动/同步、配置保存/重载、浮层启动/关闭，以及
-desktop 启动偏好。
-
-### `src/main.c` —— 应用
-最大的文件。职责：
-- `main()`：setlocale、绑 gettext、设默认、解析+加载配置、解析 CLI、处理 `--init-config`/`--print-config`/`--validate-config`/`--config-tui`（然后退出），否则创建 `GtkApplication`。
-- `activate()`：已有窗口时只重新 present，保证普通启动始终只有一个浮层；否则建窗口 + 一个水平 `GtkBox` 放气泡、设空输入区域（点击穿透）、试 layer-shell（否则降级窗口）、加载保存的显示器状态、启动 `input.c`。
-- **气泡逻辑**：`on_key_event`（来自 `input.c` 的回调）决定是合并进上一个气泡（`merge-repeats`、`merge-modifiers`）、开/扩展打字分组、按 `typing-display` 遮盖/忽略文字，还是新建气泡。每个气泡安排一个 `duration-ms` 超时；若 `disappear=fade`，两阶段移除先加 `fading` CSS 类，`fade-ms` 后再移除 widget。`trim_bubbles` 强制 `max-items`。
-- `shutdown()`：把当前显示器连接器名持久化到 `window_state`，释放输入线程。
-
-## 数据流（一次按键）
-
-```
-/dev/input/event*  ──libevdev──▶  input.c  poll 线程
-                                      │ 构造 KeyEventMessage
-                                      │ g_main_context_invoke(dispatch_key_event)
-                                      ▼
-                          main.c  on_key_event  (GTK 主线程)
-                                      │ 合并？打字分组？新气泡？
-                                      ▼
-                        GtkBox  ──CSS──▶  屏幕气泡
-                                      │ duration-ms（+ fade-ms）后
-                                      ▼
-                                   移除 / 淡出
-```
-
-## 关键设计选择
-
-- **与合成器无关的输入。** 直接读 evdev 意味着 seekey 在任何 Wayland 合成器上都能工作，无需逐合成器协议代码。代价：需要读 `/dev/input/event*`（见 [[Troubleshooting.zh-CN]]）。
-- **运行时 `dlopen` layer-shell。** 让一个二进制同时在 layer-shell 和非 layer-shell 桌面上工作；库是可选的。
-- **线程 → 主线程递交。** evdev 轮询会阻塞，所以放线程里；所有 GTK 调用通过 `g_main_context_invoke` 在主线程进行。
-- **每个会话一个浮层。** `dev.seekey` 应用 ID 用于正常 D-Bus 会话；浮层运行锁在会话总线缺失时继续保证互斥，输入锁则单独保证只有一个进程读取 evdev。普通浮层和编辑器样例还共享预览锁，因此不会同时出现。
-- **通过空输入区域实现点击穿透**（在 `GdkSurface` 上），加 `KEYBOARD_MODE_NONE` 保证永不抢键盘焦点。
-- **配置是普通结构体。** 没有 getter/setter；`SeekeyConfig` 字段直接读。简单，TUI 的 `TuiField` 目标指针也直接指向它们。
-
-纯逻辑如何在无显示器下测试见 [[Testing.zh-CN]]。
+[`privacy_settings.c`](https://github.com/Nakanomk/Seekey/blob/main/src/privacy_settings.c) 把写盘结果与运行中浮层的隐私状态回执分开。编辑器可通过会话总线请求收紧隐私；真实浮层也监视选中的 INI 是否改为更严格的模式。两条路径都不会实时放宽隐私或应用任意外观改动。使用行为见[配置](Configuration.zh-CN)，隔离环境下如何验证这些边界见[测试](Testing.zh-CN)。

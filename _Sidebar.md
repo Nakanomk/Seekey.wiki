@@ -18,6 +18,7 @@
 **Looks**
 - [[Themes and Icons]]
 - [[Matugen Integration]]
+- [[StackLife on niri]]
 
 **For contributors**
 - [[Architecture]]
