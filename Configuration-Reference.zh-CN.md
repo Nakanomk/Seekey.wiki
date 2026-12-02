@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | `duration-ms` | uint | 100–10000 | `1200` | 气泡可见多久（毫秒）|
 | `typing-idle-ms` | uint | 100–5000 | `650` | 下一个字符开新文字气泡前的停顿 |
-| `typing-display` | choice | `full` / `masked` / `off` | `full` | 显示输入文字、用固定隐私标签代替整段输入，或隐藏普通字符 |
+| `typing-display` | choice | `full` / `masked` / `off` | `full` | 显示输入文字、改用固定标签，或隐藏能输入字符的键。两种隐私模式都保护 `Ctrl+A` 里的 `A`，仍可显示 `Ctrl+F2`。见[输入文字隐私](Configuration.zh-CN#输入文字隐私)。 |
 | `visual-mode` | choice | `bubbles` / `bongocat` | `bubbles` | 按键气泡，或固定物理键盘与猫爪 |
 | `fade-ms` | uint | 0–3000 | `180` | 淡出时长（0 = 无淡出，立即消失）|
 | `margin` | uint | 0–1000 | `0`* | layer-shell 模式下的底边距（像素）|

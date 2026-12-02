@@ -2,26 +2,34 @@
 
 **语言：** [English](Troubleshooting) · **简体中文**
 
-本页针对当前 `main`，最新正式版 [v0.3.1](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.1) 不一定包含这些行为。先查状态和配置，**不要先录制真实按键**。
+预览正常，真实浮层却不显示？气泡跑错屏幕，或者颜色没变？按下面的顺序排查 [v0.3.3](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.3)；不必录制真实按键。
 
 ## 第一次运行没有气泡
 
-1. **先确认会话，不只看文件权限。** 从实际图形登录会话以桌面用户启动 Seekey，不要通过 sudo 或 SSH。可在该会话的终端查看元数据，无需捕获输入：
+1. **先试样例。** 从桌面会话打开 `seekey --xdg --config-gui`。没有真实浮层时，编辑器可以在不读取设备的情况下显示合成输入。如果样例正常，启动真实浮层才没内容，就核对以下两项。
+2. **确认是从哪里启动的。** 在自己的图形登录会话用桌面账号运行 Seekey，不要通过 `sudo`、SSH 或开机任务启动。可以在该会话的终端查看元数据，无需捕获输入：
 
    ```sh
    id -u
    loginctl show-session self -p User -p Seat -p Active -p Remote -p LockedHint
    ```
 
-   `User` 应与当前 UID 一致；应当有明确的 seat，且 `Active=yes`、`Remote=no`、`LockedHint=no`。若 `self` 无法解析，可用 `loginctl list-sessions` 找到图形会话，再用其 ID 查询。这些信息描述的是终端会话，不能证明从别处启动的浮层就在这个会话中。login1 无法确认浮层所属的本地会话时，Seekey 不读取输入。桌面须向 login1 报告锁屏；Seekey 不识别密码框或未报告的锁屏。
-2. **再查这个 seat 上的设备。** 用 `getfacl /dev/input/eventN` 查看实际键盘节点的 ACL，用 `udevadm info --query=property --name=/dev/input/eventN` 查看元数据（替换 `eventN`）。节点须对当前用户可读，udev 已将其初始化为输入设备，且归属已核实的 seat。已初始化的输入设备没有 `ID_SEAT` 时才按 `seat0` 处理。优先使用[安装说明](Installation.zh-CN)中的 `uaccess` 规则。`--input-group` 回退会让组成员运行的其他程序也获得广泛、持久的设备读取权，不能绕过 Seekey 的会话或 seat 校验。
-3. **核对当前模式应当显示什么。** `visual-mode=bongocat` 显示猫而不是气泡，`show-mouse` 默认关闭，`typing-display=off` 会隐藏普通打字。`masked` 显示固定标签，不计字数。两种隐私模式都仍可能显示明确的快捷键和非文本动作；连活动痕迹也不能暴露时应停止浮层。
+   `User` 应与当前 UID 一致；应有明确的 seat，且 `Active=yes`、`Remote=no`、`LockedHint=no`。若 `self` 无法解析，用 `loginctl list-sessions` 找到图形会话，再按 ID 查询。这些信息描述的是终端会话，不是从别处启动的浮层。**采集进程本身**必须属于经验证的会话；单独设置 `XDG_SESSION_ID` 并不能补上这项授权。终端能运行、登录后自启动却不行时，见[登录自启动](Autostart.zh-CN)。
+3. **核对键盘的访问权限与 seat。** 把 `eventN` 换成键盘实际使用的节点，查看 ACL 和设备属性：
+
+   ```sh
+   getfacl /dev/input/eventN
+   udevadm info --query=property --name=/dev/input/eventN
+   ```
+
+   该节点须对当前用户可读，已被 udev 初始化为输入设备，且属于已确认的会话 seat。已初始化的输入设备没有 `ID_SEAT` 时按 `seat0` 处理。Seekey v0.3.3 不授予设备权限。如果系统不允许读取，可以继续用预览，或向管理员核对本机策略；不要为了显示气泡而放宽设备权限。清理旧版规则请看[安装](Installation.zh-CN)。
+4. **看看设置本来会显示什么。** Bongo Cat 会替换气泡，鼠标显示默认关闭。`typing-display=off` 会隐藏能输入字符的键，包括 `Ctrl+A` 里的 `A`；`masked` 会改用固定标签。`Ctrl+F2` 这样的非文本快捷键仍可能显示在气泡中。连操作痕迹都不能显示时，就停止浮层。
 
 ## 重插键盘或扩展坞后输入停止
 
-`/dev/input` 监视正常时，节点或权限变化会触发重新枚举，**不会每隔五秒扫描一次**。只有目录监视不可用或失效时，才约每五秒重试。热插拔后请核对**新节点**的 ACL 和 seat。即使启动时没有可读键盘，工作线程也能在收到变化通知后发现符合条件的设备。
+用上面的命令核对**新节点**的 ACL 和 seat。Seekey 通常会自动发现设备和权限变化；只有 `/dev/input` 目录监视失效时才会约每五秒重试。
 
-目录监视失效和 **udev seat 监视器**失效不是一回事。后者失效时，线程会禁用输入、丢弃积压事件，不会在无法确认 seat 的情况下继续读取。先恢复 udev，再重新激活会话或按同一配置重启浮层。若 login1 撤销会话授权（例如桌面报告锁定），待处理输入、已显示气泡与猫的按下状态都会被清除，这是预期行为。
+如果 udev 的 seat 监视器失效，Seekey 会暂停采集，不会读取无法验证的设备。udev 恢复后，重新激活会话或按原配置重启浮层。桌面向 login1 报告锁屏也会清除待处理输入、可见气泡和猫的按键状态，这是预期行为。
 
 ## 配置改动没生效
 
@@ -32,9 +40,9 @@ seekey --xdg --print-config
 ./seekey --config seekey.ini.example --validate-config
 ```
 
-两条命令都会在启动输入读取器前退出。`--config PATH` 优先；没有它时，`--xdg` 显式选择 XDG 文件。两者都没给时，只考虑工作目录下已有的 `seekey.ini`，否则使用内置默认值。XDG 文件缺失时启动会用默认值，不另找工作目录；校验则需要文件存在。显式 `--config` 指定不存在的文件时不能启动、打印或校验，但可以作为编辑器或初始化的保存目标。
+这两条命令都不会启动输入读取器。如果打印出的路径并不是刚改的文件，按[配置查找顺序](Configuration.zh-CN#配置从哪来)检查启动方式。若配置因为是链接而被拒绝，请选用没有其他硬链接的普通文件。
 
-只有**没有真实浮层**时，编辑器才通过合成子进程预览未保存的外观。多数设置保存后要用编辑器的“停止 / 启动”按相同文件重新启动，或通过原入口停止后重开。不要终止所有 Seekey 进程，也不要无意中换了选取配置的方式。动态配色和**更严格**的打字隐私可以实时生效。留意隐私提示的两部分：写盘成功不代表已确认运行状态；写盘失败也不会撤销已生效的收紧。如果状态未确认，先停浮层，确认保存的策略后再开；要放宽隐私一定要重启。见[配置](Configuration.zh-CN)和 [GUI 编辑器](GUI-Editor.zh-CN)。
+路径正确的话，**保存后用同一份设置停止、再启动浮层**。可以用编辑器的“停止／启动”，也可以通过原入口重开。动态配色和更严格的打字隐私可以实时生效。**已保存**只代表写盘成功，不代表浮层已确认新的隐私设置。没有确认时，在输入敏感内容前先停止浮层，再用预期配置重启。见[配置](Configuration.zh-CN)和[图形编辑器](GUI-Editor.zh-CN)。
 
 ## 拼接文字与键盘布局不一致
 
@@ -56,6 +64,8 @@ Seekey 读的是 evdev 键码，不是 XKB 或输入法最终提交的文字。�
 ## 编辑器或构建问题
 
 `--config-gui` 优先使用真正的 fuzzel（1.11 或更新）；没有可用的 fuzzel 时会使用内置 GTK 菜单，后者和 fuzzel 主题不同是正常的。不可用的 Matugen 项在 fuzzel 中隐藏，在 GTK 中禁用。ncurses 编辑器乱码时，核对终端的 `$TERM` 和 terminfo 是否匹配实际终端。缺少开发包或构建工具时，见[从源码构建](Build-from-Source.zh-CN)。
+
+如果 Seekey 提示 `XDG_RUNTIME_DIR` 缺失或不安全，请从自己的图形会话启动，并使用该会话里属于自己的私有运行时目录。不要给浮层或编辑器指定 `/tmp` 或共享目录。
 
 ## 还是卡住
 

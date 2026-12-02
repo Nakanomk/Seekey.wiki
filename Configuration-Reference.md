@@ -12,7 +12,7 @@ Defaults are from the [configuration implementation](https://github.com/Nakanomk
 |---|---|---|---|---|
 | `duration-ms` | uint | 100–10000 | `1200` | How long a bubble stays visible (ms) |
 | `typing-idle-ms` | uint | 100–5000 | `650` | Pause before the next char starts a new text bubble |
-| `typing-display` | choice | `full` / `masked` / `off` | `full` | Show typed text, replace a burst with one fixed privacy label, or hide ordinary characters |
+| `typing-display` | choice | `full` / `masked` / `off` | `full` | Show typed text, use a fixed label, or hide character-capable keys. Both private modes protect the `A` in `Ctrl+A`; `Ctrl+F2` can still appear. See [typed-text privacy](Configuration#typed-text-privacy). |
 | `visual-mode` | choice | `bubbles` / `bongocat` | `bubbles` | Key bubbles or the fixed physical keyboard and paws |
 | `fade-ms` | uint | 0–3000 | `180` | Fade-out length (0 = no fade, instant) |
 | `margin` | uint | 0–1000 | `0`* | Bottom margin in layer-shell mode (px) |

@@ -2,26 +2,34 @@
 
 **Language:** **English** · [简体中文](Troubleshooting.zh-CN)
 
-These diagnostics apply to current `main`. The latest stable release, [v0.3.1](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.1), need not include the behavior described here. Start with status and configuration, **not** a recording of real input.
+Preview works but the live overlay doesn't? Wrong screen or wrong colors? Start with the checks below for [v0.3.3](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.3). You don't need to record real keys to diagnose these problems.
 
 ## No bubbles appear on first run
 
-1. **Check the session, not just device permissions.** Start Seekey as your desktop user from the actual graphical login, not via sudo or SSH. From a terminal in that login, inspect metadata without capturing input:
+1. **Try the sample.** Open `seekey --xdg --config-gui` from your desktop session. If no live overlay is open, the editor can show sample events without reading any devices. If those render but nothing shows when you go live, check the two input requirements below.
+2. **Check where Seekey starts.** Run it as yourself from your graphical login, not via `sudo`, SSH or a boot job. In that login, check session metadata without recording input:
 
    ```sh
    id -u
    loginctl show-session self -p User -p Seat -p Active -p Remote -p LockedHint
    ```
 
-   Compare `User` to your UID; expect a seat, `Active=yes`, `Remote=no` and `LockedHint=no`. If `self` does not resolve, use `loginctl list-sessions` to identify your graphical login and inspect that ID. This describes the shell's session, not proof that a separately launched overlay belongs to it. If login1 cannot verify the overlay's local session, input stays closed. Locks must be reported by the desktop; password fields and unreported locks are not detected.
-2. **Check the device on that seat.** For the particular keyboard event node, inspect its ACL with `getfacl /dev/input/eventN` and its metadata with `udevadm info --query=property --name=/dev/input/eventN` (replace `eventN`). The node must be readable by your user, initialized by udev as an input device, and assigned to the verified seat. Missing `ID_SEAT` on an initialized input device means `seat0`. Prefer the `uaccess` rule in [Installation](Installation). The `--input-group` fallback grants broad, persistent device access to other processes run by group members too; it does not bypass Seekey's session or seat checks.
-3. **Check what is supposed to appear.** `visual-mode=bongocat` displays a cat rather than a bubble row, `show-mouse` is off by default, and `typing-display=off` hides ordinary typing. `masked` shows a fixed label, not a count. Explicit shortcuts and non-text actions can still show in either private mode. Stop the overlay if no activity may be disclosed.
+   `User` should match your UID. Look for a seat, `Active=yes`, `Remote=no` and `LockedHint=no`. If `self` doesn't resolve, use `loginctl list-sessions` to find your graphical session and check its ID. This checks the terminal's session, not the session of an overlay launched elsewhere. The **capture process itself** must belong to the verified session; setting `XDG_SESSION_ID` won't fix a sessionless launch. See [[Autostart]] if it works from a terminal but not on login.
+3. **Check the keyboard's access and seat.** Replace `eventN` with the keyboard's node and inspect its ACL and device properties:
+
+   ```sh
+   getfacl /dev/input/eventN
+   udevadm info --query=property --name=/dev/input/eventN
+   ```
+
+   The node must be readable by your user, initialized by udev as an input device and assigned to that session's seat. An initialized input device with no `ID_SEAT` belongs to `seat0`. Seekey v0.3.3 does not grant device access. If the OS hasn't authorized access, use the preview or check local policy with your administrator; don't broaden permissions to make the overlay work. See [[Installation]] for cleanup of older rules.
+4. **Check what your settings show.** Bongo Cat replaces the bubbles, and mouse display is off by default. `typing-display=off` hides character-capable keys, including the `A` in `Ctrl+A`; `masked` shows a fixed label instead. A non-text shortcut such as `Ctrl+F2` can still appear in bubble mode. Stop the overlay if even that activity is sensitive.
 
 ## Input stops after reconnecting a keyboard or dock
 
-A healthy `/dev/input` watch triggers a rescan on node or permission changes; there is **no periodic five-second scan** while it is working. An unavailable or invalid directory watch is retried at roughly five-second intervals. On hotplug, recheck the **new** node's ACL and seat. The worker can discover eligible devices even when no keyboard was initially readable.
+Check the **new** device node's ACL and seat using the commands above. Seekey normally notices device and permission changes on its own; it retries roughly every five seconds only when the `/dev/input` watch is unavailable.
 
-Do not confuse a lost directory watch with a lost **udev seat monitor**. If the latter fails, the worker disables input and drops its backlog rather than reading without seat verification. Restore udev, then reactivate the session or restart the overlay with the same configuration. When login1 revokes the session (for example on a reported lock), clearing pending input, displayed bubbles and held cat keys is intentional.
+If udev's seat monitor fails, Seekey pauses capture rather than reading from an unverified device. Once udev is working again, reactivate the session or restart the overlay with the same settings. A lock reported to login1 also clears queued input, visible bubbles and held cat keys; this is expected.
 
 ## Config changes aren't applied
 
@@ -32,9 +40,9 @@ seekey --xdg --print-config
 ./seekey --config seekey.ini.example --validate-config
 ```
 
-These commands exit without starting the input reader. `--config PATH` wins; otherwise `--xdg` explicitly selects the XDG file. Without either option, only an existing `seekey.ini` in the working directory is considered before built-in defaults. A missing XDG file gives defaults on launch, not the working-directory file; validation needs an existing file. A missing explicit `--config` file is an error for launch/print/validate, but can be an editor or initialization target.
+Neither command starts capture. If the printed path isn't the one you edited, use the [configuration lookup rules](Configuration#where-the-config-comes-from) to check the launcher. If Seekey rejects a linked config, select a regular file with no other hard links.
 
-Unsaved appearance is previewed by a synthetic child **only when there is no real overlay**. To apply most saved settings, use the editor's Stop and Start actions with the same file, or stop and relaunch via your original launcher. Do not kill all Seekey processes or switch selectors. Dynamic palette colors and *stricter* typing privacy can change live. Read both parts of the privacy notice: saving does not prove that tightening was confirmed, and a failed save does not undo a live tightening. If unconfirmed, stop the overlay until you can restart with the intended saved policy; relaxing privacy always needs a restart. See [Configuration](Configuration) and [GUI Editor](GUI-Editor).
+If the path is right, **save, stop and start the overlay** with the same settings. Use the GUI's Stop and Start actions or your original launcher. Dynamic palette updates and stricter typing privacy are exceptions that can apply live. **Saved** means the file was written, not that the running overlay confirmed the new privacy setting. If that confirmation is missing, stop before sensitive input and restart with the intended settings. See [[Configuration]] and [[GUI Editor]].
 
 ## Grouped text does not match my keyboard layout
 
@@ -56,6 +64,8 @@ Use `theme=matugen` or an `@matugen:` color reference. A literal color override 
 ## Editor or build problems
 
 `--config-gui` prefers real fuzzel (1.11 or newer); if unavailable or unusable it uses the built-in GTK menu. A GTK menu that does not match your fuzzel theme is expected. Unavailable Matugen choices are hidden by the fuzzel backend and disabled in GTK. If the ncurses editor looks garbled, check that the terminal's `$TERM` and terminfo match the actual terminal. For missing development packages or build tools, use [Build from Source](Build-from-Source).
+
+If Seekey reports that `XDG_RUNTIME_DIR` is missing or unsafe, use your own graphical login and its private, user-owned runtime directory. Don't point the overlay or editor at `/tmp` or a shared directory.
 
 ## Still stuck
 

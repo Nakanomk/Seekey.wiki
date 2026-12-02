@@ -2,7 +2,7 @@
 
 **语言：** [English](StackLife-on-niri) · **简体中文**
 
-**使用 Seekey 不必给 niri 打补丁。** [普通安装](Installation.zh-CN)不会安装或替换合成器。原版 niri 已经可以用 layer-shell 锚定平面胶囊气泡。如果你希望透过气泡看到后面真实窗口的折射，才需要 Seekey `main` 上的可选移植。它需要从源码构建 niri，不是主题或插件，也不代表稳定版 Seekey 软件包已经提供这项功能。
+想让气泡真正折射身后的窗口？这需要**另外从源码构建带补丁的 niri**，不是在原版 niri 里打开一个选项。原版已经可以用 layer-shell 锚定平面胶囊气泡；[普通安装 Seekey](Installation.zh-CN) 不会改动合成器。
 
 ![测试窗口上的 StackLife 胶囊气泡](https://raw.githubusercontent.com/Nakanomk/Seekey/main/docs/images/bubbles-stacklife.png)
 
@@ -18,7 +18,9 @@
 
 ## 选择下次登录使用的版本
 
-先确认发行版自带的 niri 会话可以使用，准备好 [niri 构建依赖](https://niri-wm.github.io/niri/Getting-Started.html)和 [Seekey 构建依赖](Build-from-Source.zh-CN)。工具需要 Rust/Cargo、Git、Bash、GNU patch/coreutils、GNU make、gettext，以及带 `tomllib` 和 tar 解包过滤器的 Python 3.11.4+；下载归档时还需 curl。请为 release 构建留出磁盘空间。在克隆的 Seekey `main` 仓库根目录，**以桌面用户身份运行，不要用 root**：
+先确认发行版自带的 niri 会话能用，准备可信的 [Seekey v0.3.3 源码](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.3)、[niri 构建依赖](https://niri-wm.github.io/niri/Getting-Started.html)和 [Seekey 构建依赖](Build-from-Source.zh-CN)。工具需要 Rust/Cargo、Git、Bash、GNU patch/coreutils、GNU make、gettext，以及带 `tomllib` 和 tar 解包过滤器的 Python 3.11.4+；下载归档还需 curl。
+
+请为构建留出磁盘空间，将发布存储和构建缓存放在自己控制的路径中，不用符号链接，也不要允许其他用户或组成员写入。在源码根目录**以桌面用户身份运行，不要用 root**：
 
 1. **先查看状态**：`bash contrib/niri/install.sh status` 会列出发行版二进制、保留的构建以及公开启动链接的归属。既要看构建名称，也要看链接状态；它们说明的是**未来如何启动**，不是正在运行哪个 niri。
 2. **安装可选补丁**：`bash contrib/niri/install.sh install` 会一起构建 Seekey 和补丁版 niri。构建成功、二进制版本与配置校验通过后，才会选中新一代构建。工具不覆盖外来的文件或服务配置。普通用户安装的 Seekey 可能已占用 `~/.local/bin/seekey` 或桌面入口；请先处理冲突，不要强行接管。`--adopt-legacy` 只适用于工具能识别的旧版移植布局。
@@ -29,9 +31,11 @@
 
 ## 根据什么选择源码？
 
-工具默认读取 **`/usr/bin/niri --version`**，不按 `PATH` 猜测发行版二进制。移植固定的源码基线为 26.04。如果没有显式指定 revision 或归档，且发行版报告的提交与已保存的固定版本或基线不匹配，才会查找该版本精确对应的官方发布 tag；解析出的完整提交必须与软件包报告的哈希相符。不会以 `HEAD`、`main` 或“最新版”代替。匹配到上游源码并不代表能还原发行版私有补丁，也不保证之后每个版本都能打上补丁。
+工具默认读取 **`/usr/bin/niri --version`**，不按 `PATH` 找 niri。先用已保存的固定版本，初次安装则以 26.04 为基线。没有指定 `--revision` 或 `--archive`，且发行版报告了不同的提交时，才从官方上游（或显式指定的可信本地 niri 仓库）查找该版本**精确对应的发布 tag**。tag 的提交须匹配软件包上报的哈希，不会以 `HEAD`、`main` 或“最新版”代替。匹配到 tag 不代表能复现发行版的私有改动，也不保证补丁还能成功构建。
 
-若无法验证 tag，或新装、已变动的发行版二进制没有可靠提交哈希，应先核对可信的软件包构建配方，再提供匹配的完整 `--revision` **和**可信归档 `--sha256`。不能仅凭一份来历不明的下载计算校验和，就认定其可信。对于未变化、仍是同一份二进制的无哈希软件包，可以复用先前验证的固定版本。手工固定、离线归档、Cargo/Skia 选项与恢复步骤统一见[安装器手册](https://github.com/Nakanomk/Seekey/blob/main/contrib/niri/README.md)。
+**无法验证 tag，或新装／更新的包没有上报提交？** 先查阅可信的发行版构建配方。必须同时传入匹配的完整 `--revision` 和可信归档的 `--sha256`。从独立可信的渠道获取校验和，或按手册从可信的本地 niri 仓库导出已验证的提交，再计算自己导出的归档的校验和。给来历不明的下载计算校验和，不能证明它的来源。先前已验证且未发生变化的无哈希二进制可以复用已保存的固定版本。如果不能验证源码，就继续用原版 niri 和平面气泡。
+
+固定源码版本、可信本地归档、Cargo/Skia 选项和恢复方法见[安装器手册](https://github.com/Nakanomk/Seekey/blob/main/contrib/niri/README.md)。更新旧版移植时，请从可信的新版 Seekey 源码运行 `update`，以使用新版工具和构建输入检查。
 
 ## 来源与许可
 

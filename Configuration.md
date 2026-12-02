@@ -2,8 +2,7 @@
 
 **Language:** **English** · [简体中文](Configuration.zh-CN)
 
-Seekey reads a single INI file. Settings can also be overridden on the
-command line. Most people only touch a few keys.
+Want to move the bubbles, switch to Bongo Cat or hide typed text? Start with `seekey --xdg --config-gui` (or `--config-tui` in a terminal). The editor saves a single INI file; you only need to change the settings you care about.
 
 ## Where the config comes from
 
@@ -23,20 +22,19 @@ defaults. `--init-config`, `--config-gui`, and `--config-tui` may intentionally
 target a new path and create it when saved. `--validate-config` also reports an
 error when no file was selected.
 
-> Want a one-time XDG bootstrap? `./seekey --init-config --xdg` writes
-> `~/.config/seekey/config.ini` once.
+> Prefer a starter file? Run `seekey --xdg --init-config` to create your desktop config if it doesn't exist yet.
 
 ## Managing the config file
 
+Use the same selector as your launcher. For an installed copy:
+
 ```sh
-./seekey --print-config         # show the effective configuration + its source
-./seekey --config seekey.ini.example --validate-config
-./seekey --init-config          # create ./seekey.ini with current settings
-./seekey --init-config --force  # overwrite an existing file
-./seekey --init-config --xdg    # bootstrap ~/.config/seekey/config.ini once
-./seekey --config-tui           # edit interactively in the terminal
-./seekey --config-gui           # edit in the graphical menu
+seekey --xdg --print-config    # see the effective settings and their source
+seekey --xdg --config-gui      # open the desktop settings
+seekey --xdg --config-tui      # edit the same file in a terminal
 ```
+
+From a built source checkout, `./seekey --config seekey.ini.example --validate-config` checks a known file. To create a project-local `./seekey.ini`, use `./seekey --init-config`. Add `--force` to the **Seekey executable's `--init-config` command** only if you intend to overwrite the selected file.
 
 `--print-config` reports the source and, for a file, its path before the effective settings. Neither printing nor validating starts the overlay.
 
@@ -56,10 +54,10 @@ Most settings can be set on the command line (these override the file). Run
 | `--xdg` | Use `$XDG_CONFIG_HOME/seekey/config.ini` |
 | `--config-gui` / `--config-tui` | Open an editor; preview unsaved changes with synthetic input when no real overlay is visible |
 | `--no-layer-shell` | Force fallback window mode |
-| `--debug-input` | Log input discovery and permitted events to stderr; not needed to check a config |
+| `--debug-input` | Log device discovery and events allowed by the current privacy mode; do not use real sensitive input or share those logs |
 | `--duration <ms>` | Bubble visible time (100–10000) |
 | `--typing-idle <ms>` | Pause that ends a typing group (100–5000) |
-| `--typing-display full\|masked\|off` | Control whether ordinary typed text is shown |
+| `--typing-display full\|masked\|off` | Show, mask or hide character-capable keys |
 | `--visual-mode bubbles\|bongocat` / `--bongo-height <px>` | Select the renderer / set cat height (48–480 logical pixels) |
 | `--fade-ms <ms>` | Fade-out duration (0–3000; 0 = instant) |
 | `--margin <px>` | Bottom margin |
@@ -73,18 +71,19 @@ Most settings can be set on the command line (these override the file). Run
 | `--[no-]swap-accent-edge` | Exchange or restore the palette's fill and edge roles |
 | `--merge-repeats` / `--no-merge-repeats` | Stack repeated keys as "x3" |
 | `--merge-modifiers` / `--no-merge-modifiers` | Merge modifier-only bubbles |
-| `--show-mouse` / `--no-mouse` | Show mouse clicks/scroll |
+| `--show-mouse` / `--no-mouse` | Show or hide mouse and touchpad buttons, taps and scrolling in bubbles |
 | `-V`, `--version` | Print version |
 | `-h`, `--help` | Print help |
 
 ## The common settings (most users only need these)
 
+Try this for right-aligned bubbles that show mouse actions but mask typed keys. In an existing file, edit the corresponding keys rather than adding a second copy of a section.
+
 ```ini
 [general]
 duration-ms=1200
 typing-idle-ms=650
-# full, masked, or off
-typing-display=full
+typing-display=masked
 fade-ms=180
 # Example margin; built-in default is 0.
 margin=96
@@ -94,7 +93,7 @@ layer-shell=auto
 theme=default
 merge-repeats=true
 merge-modifiers=true
-show-mouse=false
+show-mouse=true
 
 [style]
 align=right
@@ -108,47 +107,52 @@ For every key, its type, range, and default, see
 [[Configuration Reference]]. For colors, themes, and key icons, see
 [[Themes and Icons]].
 
+For a recording, also review [typed-text privacy](#typed-text-privacy) before starting the real overlay.
+
 ## How key bubbles are grouped
 
 In bubble mode:
 
 - **`merge-repeats`** — pressing the same combo repeatedly stacks into one
-  bubble with a counter: `[ Ctrl+C ]` → `[ Ctrl+C x3 ]` instead of three
+  bubble with a counter: `[ Ctrl+F2 ]` → `[ Ctrl+F2 x3 ]` instead of three
   separate bubbles.
 - **`merge-modifiers`** — a modifier-only bubble (`[ Ctrl ]`) gets extended
-  in place when you then press a non-modifier, becoming `[ Ctrl+C ]` rather
+  in place when you then press a non-modifier, becoming `[ Ctrl+F2 ]` rather
   than spawning a second bubble.
-- **Typing groups** — consecutive character keys are collected into one text
-  bubble (`[ hello world ]`). After `typing-idle-ms` with no input, the next
-  character starts a new bubble.
+- **Typing groups** — in `full` mode, consecutive character keys are collected
+  into one text bubble (`[ hello world ]`). After `typing-idle-ms` with no
+  input, the next character starts a new bubble.
 
 Matching mouse presses and scrolls in one direction can also merge: the counter and lifetime update, while a different button, direction or key starts a new group. Wheels count detents; touchpad and high-resolution-only scrolling count displayed pulses. Pointer movement and kernel key autorepeat are not new presses. Grouped text uses a built-in US evdev map, not the final text from your layout or IME.
 
 ## Bongo Cat
 
-Select `visual-mode=bongocat` under `[general]`. Its embedded keyboard has 105 physical positions (104 plus the extra ISO key) with fixed US legends. Each held key stays lit until release. Each paw follows the most recent still-held key on its side, falls back to the previous held key, then lifts when none remain; a repeat does not retarget a paw. A/S/D/F use the left paw; J/K/L, Space, navigation and numpad use the right. Mouse input belongs to bubbles; media and other keys without a cap do not acquire a cat position.
+Choose **Bongo Cat** in the editor, or set `visual-mode=bongocat` under `[general]`. The cat uses 105 physical positions (104 plus the extra ISO key) with fixed US legends; the drawing does not follow your layout. Media keys without a matching cap and mouse actions do not have a paw position.
+
+Hold a couple of keys to see how it works: each key stays lit until release. Each paw follows its most recently pressed key that's still held, falls back to an older held key, and lifts when none remain. Autorepeat does not move a paw. A/S/D/F use the left paw; J/K/L, Space, navigation and numpad use the right.
 
 `[style] bongo-height` defaults to 120 logical pixels; 360–480 makes the legends easier to read. The [embedded artwork and source credits](https://github.com/Nakanomk/Seekey/blob/main/data/bongocat/SOURCE.json) ship with Seekey.
 
 ## Typed-text privacy
 
-`typing-display` controls ordinary character input without hiding shortcuts:
+Set `typing-display` under `[general]` to choose what viewers can see:
 
-- `full` keeps the current grouped text behavior.
-- `masked` displays one fixed `<Some Characters>` bubble for a typing burst.
-  Its text never grows, so the overlay does not reveal character count.
-- `off` creates no bubble for ordinary characters. Shortcuts such as
-  `Ctrl+C`, modifiers, arrows, Enter, and other non-text keys remain visible.
+- `full` (default) shows grouped typed text.
+- `masked` uses a fixed `<Some Characters>` bubble for a typing burst, without putting the length in the label.
+- `off` doesn't show character-capable keys.
 
-In `masked` and `off`, text-producing AltGr and ambiguous Ctrl+Alt chords, the extra ISO key and numpad characters are protected too. Neither debug output nor cat highlights/paw movement should reveal those characters. An explicit shortcut or non-text action can still show that you are active. **Stop the overlay** when even that activity must not be visible.
+In both `masked` and `off`, the `A` in `Ctrl+A` is protected: holding Ctrl, Alt or Super does not make a character key safe to show. The same rule covers text-capable keypad and non-US keys, including the extra ISO key and AltGr typing, and applies to debug output and Bongo Cat highlights and paw positions. Non-text shortcuts such as `Ctrl+F2`, standalone modifiers, navigation keys and mouse actions can still be visible.
 
-Privacy mode controls what an authorized reader may display, not which devices it may open. A device ACL is not enough: login1 must identify an active, unlocked local session for the same user, and the device must match its seat. Losing authorization closes the readers and clears the input queue, displayed content and cat state. The desktop must report locking to login1. Seekey cannot recognize password fields or an unreported lock.
+Seekey cannot recognize password fields or a lock your desktop doesn't report to login1. **Stop the overlay if no activity may be visible.** For the separate device access and login1/seat checks, see [Installation](Installation).
 
 ## When changes take effect
 
-Unsaved appearance edits drive only the input-free sample child. If the real overlay is already open, the sample is suppressed. Save and restart the real overlay to apply general settings. Two exceptions: a watched Matugen theme/reference follows valid palette replacements, and **editor Save** can tighten privacy on a running overlay, even with a different config path. A failed palette reload keeps the last valid colors; literal color overrides do not follow it.
+The editor previews unsaved appearance with sample input, and only when no real overlay is open. For most settings, save, then stop and start the real overlay with the same config. Two changes can take effect while it is running:
 
-Read the save feedback in two parts: **Saved / Not saved** refers to disk, while **Live typing** reports acknowledgement by the running overlay. A failed write may still have tightened it. If privacy is unconfirmed, stop the overlay before sensitive use; restart with the intended saved config. Live changes only go from `full` toward `masked` or `off`, never the other way. A menu-launched overlay uses the stricter of the menu's effective mode and the file.
+- **Matugen colors:** watched themes and `@matugen:` references follow valid palette updates. A bad update keeps the last good colors; literal overrides stay fixed.
+- **A stricter typing mode:** the overlay watches its config for tightening, and editor **Save** can also request stricter privacy live, even when you edit a different path. Relaxing privacy requires a restart. A menu-launched overlay uses the stricter of the menu's effective mode and the file.
+
+Read both parts of the editor's feedback. **Saved / Not saved** refers to disk; **Live typing** reports what the running overlay acknowledged. A failed write may still have tightened the live overlay. If privacy is unconfirmed, stop the overlay before sensitive use and restart with the intended saved settings.
 
 ## File format notes
 
@@ -160,7 +164,7 @@ Read the save feedback in two parts: **Saved / Not saved** refers to disk, while
 
 ## Missing, old, and malformed files
 
-- A missing implicit project file or selected XDG file uses defaults on startup. A missing explicit `--config` file is only a destination for initialization or editor save, not a valid file to run, print, or validate.
+- Use a regular INI file with no other hard links, not a symlink. A missing project file or selected XDG file uses defaults on startup; a missing explicit `--config` file can only be an initialization or editor save target.
 - A missing default Matugen cache is ignored. A path explicitly supplied with
   `--matugen` must exist and contain valid JSON.
 - `--theme matugen` is resolved again after CLI parsing, so direct overlay

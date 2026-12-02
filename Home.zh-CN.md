@@ -2,48 +2,50 @@
 
 **语言：** [English](Home) · **简体中文**
 
-Seekey 可以用**气泡**显示按键、鼠标及触控板动作，也可以用 **Bongo Cat** 表现敲键动作。本 Wiki 说明的是 `main` 分支；[正式版 v0.3.1](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.1) 和稳定包不一定包含这里的全部功能。
+欢迎！Seekey 是一个轻量的 Wayland 输入可视化工具：用悬浮**气泡**显示最近的按键、鼠标点击和触控板动作，也可以让 **Bongo Cat** 在自己的键盘上跟着你敲。
 
 ```
-[ Ctrl + C ]  [ Ctrl + C x3 ]  [ hello world ]
+[ Ctrl + F2 ]  [ Ctrl + F2 x3 ]  [ hello world ]
 ```
 
-先看[安装](Installation.zh-CN)，需要手动编译则看[从源码编译](Build-from-Source.zh-CN)。默认用户安装完成后，在自己的 Wayland 会话中打开设置：
+刚上手？先看[安装](Installation.zh-CN)，想不安装就试用则看[从源码编译](Build-from-Source.zh-CN)。本 Wiki 对应 GitHub 的 [v0.3.3 正式版](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.3)；该版本没有发布到 AUR。
+
+按默认方式装到用户目录后，在自己的 Wayland 会话中打开设置：
 
 ```sh
 "$HOME/.local/bin/seekey" --xdg --config-gui
 ```
 
-可以先用合成输入预览，再启动读取真实输入的覆盖层。桌面菜单同样使用 `--xdg`；终端编辑器用 `--xdg --config-tui`。
+先试试样例：预览用的是合成输入，不显示真实按键，也不需要输入设备权限。喜欢终端的话，把 `--config-gui` 换成 `--config-tui`。这里和桌面入口都用 `--xdg`，共用一份设置。
 
-采集需要**同时**满足两个条件：有事件设备的读取权限；login1 确认本地会话属于当前用户、处于活动且未锁定状态，设备也在同一 seat。没有输入时先看[故障排查](Troubleshooting.zh-CN)，不要急于放宽权限。Seekey 不识别密码框；共享屏幕前先看[配置](Configuration.zh-CN)，如果连有无操作都不能暴露，就停止覆盖层。
+准备好了再试真实浮层：先在[配置](Configuration.zh-CN)里看看观众能看到什么，再在设置里选**启动按键浮层**。预览正常但真实输入不显示？安装 Seekey 并不会授予设备权限，先看[问题排查](Troubleshooting.zh-CN)。如果连快捷键或其他操作痕迹也不能显示，就在输入敏感内容前停止浮层。
 
 ---
 
 ## 页面索引
 
 **入门**
-- [[Installation.zh-CN]] —— `install.sh` 选项、各发行版依赖、输入权限
-- [[Build-from-Source.zh-CN]] —— 手动编译、各发行版依赖、Makefile 目标
-- [[Configuration.zh-CN]] —— 配置文件、查找顺序、常用设置
-- [[Configuration-Reference.zh-CN]] —— 每个键的类型、范围和默认值
-- [[GUI-Editor.zh-CN]] —— 可搜索图形编辑器和 desktop 启动行为
-- [[TUI-Editor.zh-CN]] —— `--config-tui` 的快捷键
+- [安装](Installation.zh-CN) —— 装好 Seekey、试用预览，或清理旧安装留下的规则
+- [从源码编译](Build-from-Source.zh-CN) —— 准备依赖，编译后直接试用
+- [配置](Configuration.zh-CN) —— 找到配置文件、换成 Bongo Cat 或隐藏输入文字
+- [配置项参考](Configuration-Reference.zh-CN) —— 查找设置项、取值范围和默认值
+- [图形编辑器](GUI-Editor.zh-CN) —— 预览、保存和启动／停止浮层
+- [终端编辑器](TUI-Editor.zh-CN) —— 在终端里改设置、查快捷键
 
 **行为与兼容性**
-- [[Compositor-Compatibility.zh-CN]] —— 各桌面的 layer-shell 与降级情况
-- [[Window-Position.zh-CN]] —— layer-shell 锚定、输出选择与普通窗口的限制
-- [[Autostart.zh-CN]] —— 让 seekey 跟你的合成器一起启动
+- [合成器兼容性](Compositor-Compatibility.zh-CN) —— 看你的桌面能否锚定气泡
+- [窗口位置](Window-Position.zh-CN) —— 设置边距和对齐、处理多显示器
+- [登录自启动](Autostart.zh-CN) —— 选一种方式让 Seekey 随图形会话启动
 
 **外观**
-- [[Themes-and-Icons.zh-CN]] —— 预设、自定义颜色、自定义按键字形
-- [[Matugen-Integration.zh-CN]] —— 跟随壁纸的配色
+- [主题与图标](Themes-and-Icons.zh-CN) —— 换预设、自定义颜色或按键图标
+- [Matugen 集成](Matugen-Integration.zh-CN) —— 让配色跟着壁纸更新
 - [niri 上的 StackLife 光学材质](StackLife-on-niri.zh-CN) —— 可选的合成器气泡材质；原版 niri 显示平面气泡
 
 **给贡献者**
-- [[Architecture.zh-CN]] —— 代码是怎么组织的（看不懂源码就先看这个）
-- [[Testing.zh-CN]] —— 跑测试、理解单元测试
-- [[Translations.zh-CN]] —— 添加新翻译
+- [架构](Architecture.zh-CN) —— 想读源码？先看代码是怎么组织的
+- [测试](Testing.zh-CN) —— 运行测试，用合成事件复现问题
+- [翻译](Translations.zh-CN) —— 添加新翻译
 
 **参考**
-- [[Troubleshooting.zh-CN]] —— 输入权限、降级模式、没有气泡等
+- [问题排查](Troubleshooting.zh-CN) —— 没有输入、浮层跑错屏幕、主题不更新怎么办

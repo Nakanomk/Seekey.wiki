@@ -2,7 +2,7 @@
 
 **Language:** **English** · [简体中文](StackLife-on-niri.zh-CN)
 
-**You do not need the niri patch to use Seekey.** Ordinary [installation](Installation) leaves your compositor alone. Stock niri can anchor flat capsule bubbles with layer-shell. The optional port on Seekey `main` is for people who want the glass to refract the actual windows behind those bubbles. It is a source build of niri, not a theme, a plugin, or a feature promised by the stable Seekey package.
+Want glass that refracts the actual windows behind the bubbles? That takes an **optional source build of niri**, not a setting you can turn on in stock niri. Stock niri already anchors flat capsule bubbles with layer-shell; ordinary [Seekey installation](Installation) doesn't touch the compositor.
 
 ![StackLife capsules over a test window](https://raw.githubusercontent.com/Nakanomk/Seekey/main/docs/images/bubbles-stacklife.png)
 
@@ -18,7 +18,9 @@ Use `visual-mode=bubbles` with layer-shell active and `[style] liquid-glass=true
 
 ## Choosing what runs at your next login
 
-Start with a working distribution niri session and the [niri build dependencies](https://niri-wm.github.io/niri/Getting-Started.html) and [Seekey build dependencies](Build-from-Source). The helper needs Rust/Cargo, Git, Bash, GNU patch/coreutils, GNU make, gettext, Python 3.11.4+ with `tomllib` and tar extraction filters, and curl for downloads. Allow space for a release build. From the root of a cloned Seekey `main` checkout, **as your desktop user, not root**:
+Start with a working distribution niri session, a trusted [Seekey v0.3.3 checkout](https://github.com/Nakanomk/Seekey/releases/tag/v0.3.3), the [niri build dependencies](https://niri-wm.github.io/niri/Getting-Started.html), and the [Seekey build dependencies](Build-from-Source). The helper needs Rust/Cargo, Git, Bash, GNU patch/coreutils, GNU make, gettext, Python 3.11.4+ with `tomllib` and tar extraction filters, and curl for downloads.
+
+Allow space for a release build. Keep the release store and build cache in paths you control, without symlinks or group/other write access. Run the helper from the checkout root **as your desktop user, not root**:
 
 1. **Inspect first** — `bash contrib/niri/install.sh status` shows the distribution binary, retained build and ownership of the public launch links. Read the links as well as the generation name: this describes *future launches*, not the current compositor.
 2. **Opt in** — `bash contrib/niri/install.sh install` builds Seekey and patched niri together. Only after the build, binary version and configuration checks succeed does it select a new generation. It does not overwrite a foreign file or drop-in. An ordinary user-prefix installation may already own `~/.local/bin/seekey` or the desktop entry; resolve the conflict yourself rather than forcing adoption. `--adopt-legacy` is only for the recognized older port layout.
@@ -29,9 +31,11 @@ Generations live under `${XDG_DATA_HOME:-$HOME/.local/share}/seekey-stacklife-re
 
 ## Which source gets built?
 
-The default identity comes from **`/usr/bin/niri --version`**, never whichever `niri` comes first in `PATH`. The port's pinned source baseline is 26.04. Without an explicit revision or archive, if the package reports a commit different from the saved or baseline pin, the helper resolves only the exact official release tag for that version. Its full commit must match the hash reported by the package. It never guesses `HEAD`, `main` or “latest”. A match identifies the upstream source; it does not reproduce downstream private patches or guarantee the port will build on a later release.
+The helper checks **`/usr/bin/niri --version`**, not `niri` on `PATH`. It starts from the saved pin or the 26.04 baseline. With neither `--revision` nor `--archive` given, a different reported commit triggers a lookup of the **exact** release tag from official upstream (or an explicitly selected trusted local niri repo). The tag's commit must match the hash reported by the package. It never guesses `HEAD`, `main` or “latest”; a matching tag also doesn't reproduce private distro changes or guarantee the patch still builds.
 
-If the tag cannot be verified, or a new/changed package binary reports no reliable commit, check its trusted build recipe. Supply the matching full `--revision` **and** trusted archive `--sha256`; a checksum computed from an untrusted download does not establish provenance. A previously verified pin can be reused for the same unchanged hashless package binary. For exact pinning, offline archives, Cargo/Skia options and recovery, use the [installer manual](https://github.com/Nakanomk/Seekey/blob/main/contrib/niri/README.md).
+**Can't verify the tag, or the new/changed package reports no commit?** Check the trusted distro build recipe. Pass both the matching full `--revision` and the trusted archive `--sha256`. Get that checksum independently, or calculate it from an archive you export yourself from the verified commit in a trusted local niri repository. Hashing an untrusted download does not establish where it came from. An unchanged, previously verified hashless binary can reuse its saved pin. If you can't verify the source, stay on stock niri and use flat bubbles.
+
+See the [installer manual](https://github.com/Nakanomk/Seekey/blob/main/contrib/niri/README.md) for exact pinning, trusted local archives, Cargo/Skia options and recovery. For an older local port, run `update` from the trusted newer Seekey checkout to use the newer helper and its build-input checks.
 
 ## Sources and licenses
 

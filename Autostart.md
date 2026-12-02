@@ -2,7 +2,7 @@
 
 **Language:** **English** · [简体中文](Autostart.zh-CN)
 
-The installer does not enable autostart. Pick **one** startup mechanism in your actual Wayland session. A boot job or SSH login is not a substitute: live capture requires an active, unlocked local login1 session for the same user and seat, as well as readable devices.
+Want the overlay ready when you log in? Pick **one** of the examples below for your Wayland desktop, after trying the live overlay there by hand. The installer doesn't enable autostart or grant device access. Seekey must be able to read the device, and login1 must verify the capture process's **own** active, unlocked, local session on the device's seat. A boot job or SSH login isn't a substitute.
 
 These examples use `--xdg` so the overlay reads the same settings as the
 desktop menu (`$XDG_CONFIG_HOME/seekey/config.ini`, normally
@@ -85,7 +85,7 @@ seekey --xdg &
 
 ## What about a systemd user service?
 
-Use one only if your desktop integrates the user manager with its graphical session: it must start the service after the display and session bus are available, pass the correct Wayland/session environment and stop it with that session. `default.target` can start before login or persist after logout; `After=graphical-session.target` alone does not supply the environment or identify a usable seat. If you cannot rely on that integration, use the session's own startup entry above.
+Prefer the desktop or compositor startup entry above. A user service can have the right display environment and still run **outside** your login session. `After=graphical-session.target` or setting `XDG_SESSION_ID` won't make login1 associate it with that session. Use a service only if your desktop actually launches the process in the verified session, supplies its display and private runtime directory, and stops it at logout. Don't attach a long-running overlay to `default.target`.
 
 ## Passing config / flags at startup
 
@@ -95,4 +95,4 @@ Add supported command-line flags to the same launch command (see [[Configuration
 Exec=seekey --xdg --typing-display off
 ```
 
-`off` hides ordinary typing, not all shortcuts or non-text activity. If no activity may be shown, do not autostart the overlay.
+`off` hides character-capable keys, including the `A` in `Ctrl+A`. Non-text shortcuts such as `Ctrl+F2` and other actions can still be visible. If no activity may be shown, don't autostart the overlay.

@@ -2,7 +2,7 @@
 
 **语言：** [English](Configuration) · **简体中文**
 
-Seekey 读单个 INI 文件。设置也可以在命令行覆盖。大多数人只会动几个键。
+想挪一下气泡、换成 Bongo Cat，或者把文字藏起来？先用 `seekey --xdg --config-gui` 打开设置，习惯终端则用 `--config-tui`。设置都在同一份 INI 文件里，只改你用得到的几项即可。
 
 ## 配置从哪来
 
@@ -21,19 +21,19 @@ Seekey 读单个 INI 文件。设置也可以在命令行覆盖。大多数人�
 可以有意指向新路径，并在保存时创建它。没有选中任何文件时，`--validate-config`
 同样会报错。
 
-> 想一次性引导一个 XDG 配置？`./seekey --init-config --xdg` 会写一次 `~/.config/seekey/config.ini`。
+> 想先生成一份桌面配置？如果文件还不存在，`seekey --xdg --init-config` 可以创建它。
 
 ## 管理配置文件
 
+用和启动入口相同的参数选配置。已安装 Seekey 时：
+
 ```sh
-./seekey --print-config         # 显示生效配置 + 来源
-./seekey --config seekey.ini.example --validate-config
-./seekey --init-config          # 用当前设置生成 ./seekey.ini
-./seekey --init-config --force  # 覆盖已有文件
-./seekey --init-config --xdg    # 一次性引导 ~/.config/seekey/config.ini
-./seekey --config-tui           # 在终端里交互式编辑
-./seekey --config-gui           # 在图形菜单里编辑
+seekey --xdg --print-config    # 看生效的配置及来源
+seekey --xdg --config-gui      # 打开桌面设置
+seekey --xdg --config-tui      # 在终端中编辑同一份配置
 ```
+
+在已编译的源码目录，可用 `./seekey --config seekey.ini.example --validate-config` 校验已有示例。想在当前目录生成 `seekey.ini`，运行 `./seekey --init-config`。只有确定要覆盖所选文件时，才给 **Seekey 程序的 `--init-config` 命令**加 `--force`。
 
 `--print-config` 在生效设置之前给出来源，有文件时还会列出路径。打印与校验都不会启动真实浮层。
 
@@ -50,10 +50,10 @@ Seekey 读单个 INI 文件。设置也可以在命令行覆盖。大多数人�
 | `--xdg` | 使用 `$XDG_CONFIG_HOME/seekey/config.ini` |
 | `--config-gui` / `--config-tui` | 打开编辑器；没有真实浮层时，以合成输入预览未保存的修改 |
 | `--no-layer-shell` | 强制降级窗口模式 |
-| `--debug-input` | 将设备发现与允许输出的事件写到 stderr；校验配置不需要它 |
+| `--debug-input` | 将设备发现与当前隐私模式允许的事件写到 stderr；不要用敏感的真实输入测试，也不要分享这类日志 |
 | `--duration <ms>` | 气泡可见时长（100–10000）|
 | `--typing-idle <ms>` | 结束一段打字的停顿（100–5000）|
-| `--typing-display full\|masked\|off` | 控制是否显示普通输入文字 |
+| `--typing-display full\|masked\|off` | 显示、遮盖或隐藏能输入字符的键 |
 | `--visual-mode bubbles\|bongocat` / `--bongo-height <px>` | 选择渲染器／设置猫高度（48–480 逻辑像素）|
 | `--fade-ms <ms>` | 淡出时长（0–3000；0 = 立即）|
 | `--margin <px>` | 底边距 |
@@ -67,18 +67,19 @@ Seekey 读单个 INI 文件。设置也可以在命令行覆盖。大多数人�
 | `--[no-]swap-accent-edge` | 交换或还原强调色和边缘色的位置 |
 | `--merge-repeats` / `--no-merge-repeats` | 重复键堆成 "x3" |
 | `--merge-modifiers` / `--no-merge-modifiers` | 合并修饰键气泡 |
-| `--show-mouse` / `--no-mouse` | 显示鼠标点击/滚动 |
+| `--show-mouse` / `--no-mouse` | 在气泡中显示或隐藏鼠标与触控板点按、轻点和滚动 |
 | `-V`、`--version` | 打印版本 |
 | `-h`、`--help` | 打印帮助 |
 
 ## 常用设置（大多数人只需要这些）
 
+下面的示例让气泡靠右、显示鼠标动作，但遮盖输入文字。如果已有配置，就修改对应的键，不必重复添加同名段落。
+
 ```ini
 [general]
 duration-ms=1200
 typing-idle-ms=650
-# 可选 full、masked、off
-typing-display=full
+typing-display=masked
 fade-ms=180
 # 示例底边距，内置默认值为 0。
 margin=96
@@ -88,7 +89,7 @@ layer-shell=auto
 theme=default
 merge-repeats=true
 merge-modifiers=true
-show-mouse=false
+show-mouse=true
 
 [style]
 align=right
@@ -100,41 +101,46 @@ swap-accent-edge=false
 
 每个键的类型、范围、默认值见 [[Configuration-Reference.zh-CN]]。颜色、主题、按键图标见 [[Themes-and-Icons.zh-CN]]。
 
+录屏前先看看下文的[输入文字隐私](#输入文字隐私)，再启动真实浮层。
+
 ## 按键气泡怎么分组
 
 气泡模式下：
 
-- **`merge-repeats`** —— 重复按同一个组合会堆进一个气泡并计数：`[ Ctrl+C ]` → `[ Ctrl+C x3 ]`，而不是三个气泡。
-- **`merge-modifiers`** —— 只含修饰键的气泡（`[ Ctrl ]`）在你接着按非修饰键时会被原地扩展成 `[ Ctrl+C ]`，而不是新开一个气泡。
-- **打字分组** —— 连续字符键会收进一个文字气泡（`[ hello world ]`）。停顿超过 `typing-idle-ms` 后，下一个字符开新气泡。
+- **`merge-repeats`** —— 重复按同一个组合会堆进一个气泡并计数：`[ Ctrl+F2 ]` → `[ Ctrl+F2 x3 ]`，而不是三个气泡。
+- **`merge-modifiers`** —— 只含修饰键的气泡（`[ Ctrl ]`）在你接着按非修饰键时会被原地扩展成 `[ Ctrl+F2 ]`，而不是新开一个气泡。
+- **打字分组** —— `full` 模式下，连续字符键会收进一个文字气泡（`[ hello world ]`）。停顿超过 `typing-idle-ms` 后，下一个字符开新气泡。
 
 连续点击同一鼠标键或向同一方向滚动，也可以合并计数并延长原气泡的停留。换按钮、换方向或按其他键会另起一组。普通滚轮按刻度计数；触控板和仅上报高精度滚动的设备按显示的脉冲计数。指针移动和内核自动连发都不算新的按下。拼接文字使用内置 US evdev 映射，不代表当前布局或输入法最终送出的文字。
 
 ## Bongo Cat
 
-在 `[general]` 设置 `visual-mode=bongocat`。嵌入的键盘有 105 个物理键位（104 键加 ISO 附加键），键帽固定为 US 字样。每个按住的键会一直亮到松开；每只爪跟随该侧最近一次按下且还按住的键，松开后退回该侧上一个仍按住的键，没有才抬爪。自动连发不改变落爪点。A/S/D/F 用左爪；J/K/L、空格、导航区与小键盘用右爪。鼠标只在气泡模式显示，媒体键等没有对应键帽时不会凭空增加爪位。
+在编辑器里选 **Bongo Cat**，或在 `[general]` 设置 `visual-mode=bongocat`。猫键盘有 105 个物理键位（104 键加 ISO 附加键），键帽固定为美式字样，不随布局改变。没有对应键帽的媒体键和鼠标动作不会让猫落爪。
+
+按住几个键试试：每个键一直亮到松开。每只爪跟随本侧最近按下且仍按住的键；松开时退回上一个还按着的键，没有才抬爪。自动连发不改变落爪点。A/S/D/F 用左爪，J/K/L、空格、导航区和小键盘用右爪。
 
 `[style]` 的 `bongo-height` 默认 120 逻辑像素；360–480 更容易看清完整键盘的字样。[内嵌素材及来源](https://github.com/Nakanomk/Seekey/blob/main/data/bongocat/SOURCE.json) 随程序提供。
 
 ## 输入文字隐私
 
-`typing-display` 控制普通字符输入，但不会隐藏快捷键：
+在 `[general]` 中用 `typing-display` 选择观众能看到什么：
 
-- `full` 保持原有的文字拼接行为。
-- `masked` 在一段连续输入期间只显示固定的 `<若干字符>` 气泡；标签不会随
-  输入增长，因此不会暴露字符数量。
-- `off` 不为普通字符创建气泡；`Ctrl+C` 等快捷键、修饰键、方向键、Enter
-  和其他非文字键仍会显示。
+- `full`（默认）显示拼接后的输入文字。
+- `masked` 用固定的 `<若干字符>` 气泡表示一段连续输入，标签不显示字数。
+- `off` 不显示能输入字符的键。
 
-`masked` 与 `off` 还会保护产生字符的 AltGr、用途不明的 Ctrl+Alt、ISO 附加键与小键盘字符，不通过调试输出、猫爪位置或键帽高亮泄露这些字符。明确快捷键与非文字动作仍可能暴露活动。**连活动都不能显示时，请停止浮层。**
+`masked` 和 `off` 都会保护 `Ctrl+A` 里的 `A`：按住 Ctrl、Alt 或 Super 也不能证明字符键只是快捷键。能输入字符的小键盘和非美式键（包括 ISO 附加键和 AltGr 输入）同样受保护，调试输出、猫的键帽高亮和落爪位置也适用这条规则。`Ctrl+F2` 这类非文本快捷键，以及单独的修饰键、导航键和鼠标动作仍可能显示。
 
-隐私模式控制获准读取后能显示什么，不负责授予设备权限。设备 ACL 之外，login1 还需确认本地会话属于同一用户、活动且未锁定，并校验设备席位。撤权会关闭读设备，清空待处理事件、屏上内容及猫的按键状态。锁屏须由桌面上报给 login1；Seekey 不能识别密码框或未上报的锁屏。
+Seekey 不识别密码框，也不能发现桌面没上报给 login1 的锁屏。**连操作痕迹都不能显示时，请停止浮层。** 设备读取权限和 login1 会话／seat 检查见[安装](Installation.zh-CN)。
 
 ## 修改何时生效
 
-未保存的外观只作用于不读取设备的样例子进程；真实浮层已运行时不另开样例。一般设置保存后须重启真实浮层。两个例外：动态 Matugen 主题／引用会跟随有效的调色板更新；**在编辑器里保存**可以实时收紧运行中浮层的隐私，即使它用的是另一条配置路径。配色更新失败会保留上一份有效颜色，手写的固定颜色不会跟随。
+编辑器只在没有真实浮层时用合成输入预览未保存的外观。大多数设置保存后，要按同一份配置停止并重新启动浮层。可以实时生效的有两项：
 
-保存提示分两部分：**已保存／未保存**指磁盘结果，**实时输入模式**指浮层的确认。即使写文件失败，隐私也可能已经收紧。状态未确认时，先停止浮层，再用预期的已保存配置重启。实时变更只能从 `full` 向 `masked` 或 `off` 收紧，不能反向放宽。从菜单启动时，菜单有效值和文件内容取更严格者。
+- **Matugen 配色：** 受监视的主题或 `@matugen:` 引用会跟随有效的调色板更新；更新失败就保留上一份有效配色，手写的固定色不会跟随。
+- **更严格的输入隐私：** 浮层会监视自己使用的配置以收紧隐私。在编辑器里**保存**也可以向浮层请求实时收紧，即使编辑的是另一条路径。放宽隐私需要重启。从菜单启动时，取菜单当前值和文件中更严格的一项。
+
+保存提示分两部分看：**已保存／未保存**指磁盘结果，**实时输入模式**指浮层的确认。写盘失败也可能已经收紧。未确认时，先停止浮层，再用预期的已保存配置重启。
 
 ## 文件格式注意
 
@@ -146,7 +152,7 @@ swap-accent-edge=false
 
 ## 缺失、旧版和损坏配置
 
-- 隐式的项目文件或选定的 XDG 文件缺失时，普通启动使用默认值。显式 `--config` 指向新路径仅适用于初始化或编辑器保存，不能用缺失文件运行、打印或校验。
+- 使用没有其他硬链接的普通 INI 文件，而不是符号链接。工作目录或选定的 XDG 文件缺失时，普通启动使用默认值；显式 `--config` 指向新路径只能用于初始化或编辑器保存。
 - 默认 Matugen 缓存不存在时会忽略；显式传给 `--matugen` 的路径必须存在且是
   有效 JSON。
 - CLI 解析后会再次解析 `--theme matugen`，因此直接启动浮层会使用生成配色；
